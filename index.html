@@ -891,6 +891,13 @@ body.season-summer #eggBird{position:relative}body.season-summer #eggBird .shade
 .fz-like{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;padding:2px 0}.fz-like.on{color:#e0607a}
 .fz-reply{display:flex;gap:10px;margin-top:8px;padding-left:4px;border-left:2px solid rgba(var(--cream-rgb),.15);padding:2px 0 2px 10px}.fz-reply .fz-av{flex-basis:28px;width:28px;height:28px;font-size:13px}
 .fz-note{margin:10px 0 0;font-size:12px;color:var(--muted);font-style:italic}
+.pre-pundits{margin:-12px 0 24px;padding:12px 14px}.pre-pundits .pp-h{font:800 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px}.pre-pundits .pp-h span{color:var(--muted);font-weight:600}
+.pre-pundits .pundit p{font-size:14px}
+.fred-card,.fred-pre{display:flex;gap:12px;align-items:flex-start}.fred-card{margin-bottom:16px;padding:14px 16px;border-left:4px solid #c0392b}
+.fred-pre{padding:2px 0 12px;margin-bottom:12px;border-bottom:1px solid rgba(var(--cream-rgb),.12)}
+.fred-av{flex:0 0 42px;width:42px}.fred-av svg{width:42px;height:42px;display:block}
+.fred-h{font:800 15px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}.fred-h span{color:var(--muted);font-weight:600}
+.fred-card p,.fred-pre p{margin:3px 0 0;font-style:italic;font-size:15px;line-height:1.4}
 </style>
 <script>
 /* Daily kit swap: green jersey on even days, purple on odd days (by the visitor's local date). */
@@ -1306,7 +1313,7 @@ function renderCurrentStandings(){
         <div class="vs">${next.stage?esc(next.stage)+`<span>·</span>`+esc(next.label):`Beer Street FC<span>${view(next).home?"vs":"@"}</span>${esc(view(next).opp)}`}</div>
         <a class="np-more" href="#${matchId(next)}">Match preview →</a></div>
       <div class="when"><b>${fmtDate(next.date,{weekday:"short",month:"short",day:"numeric"})} · ${next.time}</b>${esc(next.field)}${next.date>=TODAY?calMenu(next,s):""}</div>
-    </div></div>${next.date>=TODAY?`<div class="tipjar-slot" data-tipjar="${matchId(next).slice(6)}" data-for="${esc(next.stage?(next.label||next.stage):"vs "+view(next).opp)}"></div>`:""}</div>${next.date>=TODAY?`<div id="attWidget" class="att" hidden></div>`:""}`:`<div class="upnext-row">${offSeasonCard()}<div class="tipjar-slot" data-tipjar="opener-${esc(((DATA.nextSeason||{}).name||"Winter 2027").toLowerCase().replace(/[^a-z0-9]+/g,"-"))}" data-for="${esc(((DATA.nextSeason||{}).name||"Winter 2027"))} opener"></div></div>`}
+    </div></div>${next.date>=TODAY?`<div class="tipjar-slot" data-tipjar="${matchId(next).slice(6)}" data-for="${esc(next.stage?(next.label||next.stage):"vs "+view(next).opp)}"></div>`:""}</div>${next.date>=TODAY?pregamePundits(next,s):""}${next.date>=TODAY?`<div id="attWidget" class="att" hidden></div>`:""}`:`<div class="upnext-row">${offSeasonCard()}<div class="tipjar-slot" data-tipjar="opener-${esc(((DATA.nextSeason||{}).name||"Winter 2027").toLowerCase().replace(/[^a-z0-9]+/g,"-"))}" data-for="${esc(((DATA.nextSeason||{}).name||"Winter 2027"))} opener"></div></div>${pregamePundits(null,s)}`}
     ${teamSummary(s)}
     <div class="grid">
       <div class="card flush">${standingsTable(s)}</div>
@@ -1949,7 +1956,7 @@ function renderMatch(id){
         ${oppRow?`<div class="muted-s">${esc(opp)}: ${ord(oppRow)} in ${esc(label(s))} ${formChips(oppForm)}</div>`:""}</div></div>
     </div>
     ${!played&&m.date>=TODAY?oddsBoard(s,m,opp)+`<div class="tipjar-slot" data-tipjar="${matchId(m).slice(6)}" data-for="${esc(m.stage?(m.label||m.stage):"vs "+opp)}"></div>`:""}
-    ${played?punditPanel(m,v,opp,s,gs,motm):""}
+    ${played?fredPost(m,v,opp)+punditPanel(m,v,opp,s,gs,motm):""}
     ${tacticsBoard(m,v,opp,gs,played)}
     ${statsHtml}
     ${hls.length?`<div class="card hl-card"><h3>Highlights</h3><div class="hl-grid">${hls.map(highlightCard).join("")}</div></div>`:""}
@@ -2056,6 +2063,53 @@ function punditPanel(m,v,opp,s,gs,motm){
   return `<div class="card pundit-card"><h3>The Pundit Panel</h3><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===odd?" dissent":""}">
     <div class="pd-face" style="background:${p.c}">${p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===odd?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div>
     <p>“${PL[i]||esc(pk(p.L[tag]).replace("${opp}",opp))} ${ST[i]}”</p><div class="pd-score">Rating: <b>${p.sc}</b>/10</div></div></div>`).join("")}</div></div>`;
+}
+
+/* Coach Fred Lasso: relentlessly upbeat folksy wisdom, before and after every game */
+const FRED_AV=`<div class="fred-av" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2b4a6b"/><path d="M8 40c2-9 6-12 12-12s10 3 12 12z" fill="#c0392b"/><circle cx="20" cy="17" r="8" fill="#e8b58f"/><path d="M12 14c1-6 15-6 16 0-3-2-13-2-16 0z" fill="#8a5a2b"/><path d="M14 21q6 4 12 0" stroke="#7a4a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="17" cy="16" r="1" fill="#222"/><circle cx="23" cy="16" r="1" fill="#222"/><path d="M20 28v6" stroke="#ddd" stroke-width="1.2"/><circle cx="20" cy="35" r="1.8" fill="#c0c4cc"/></svg></div>`;
+function fredPost(m,v,opp){
+  let seed=[...matchId(m)].reduce((a,c)=>(a*37+c.charCodeAt(0))>>>0,41);const R=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,pk=a=>a[Math.floor(R()*a.length)];
+  const one=ourMatches(current).filter(x=>!x.bye&&x.date===m.date).length===1,mm=one?motmFor(m.date):null,out=new Set((DATA.tabloid||{}).optOut||[]),hero=mm&&!out.has(mm)?esc(mm.split(" ")[0]):null,big=Math.abs(v.f-v.a)>=5,O=esc(opp);
+  const q=v.r==="W"?(big?[`Well, that was more fun than a barrel of puppies. ${v.f} goals! I'd frame that scoreboard if they'd let me take it home.`,`Folks, I've seen a lot of football, and I've never been prouder of a scoreline. Don't tell my mom, she thinks she's my favourite result.`]
+      :[`A win's a win, and a win against ${O} is a win with sprinkles on top. Proud of every one of 'em.`,`Ugly, beautiful, who's counting? We got the three points, and three is my second-favourite number after "team".`])
+    :v.r==="L"?(big?[`You know what a ${v.a}–${v.f} loss is? It's a ${v.a}–${v.f} lesson. And I've always loved school.`,`Tonight we got knocked down. Tomorrow we get back up, dust off, and grab a pint. Not necessarily in that order.`]
+      :[`Lost by a whisker to ${O}. A whisker! You know what grows back? Whiskers. We'll be fine.`,`The scoreboard says we lost. My heart says we were the better team at high-fives. I'm choosing to listen to my heart.`])
+    :[`A draw is just a win that's taking a little nap. We'll wake it up next week.`,`Shared the points with ${O}. Sharing is caring, folks. We're nothing if not caring.`];
+  const tail=hero?pk([` And how about ${hero}? Made my heart do a little cartwheel.`,` Special shout-out to ${hero}, who played like their hair was on fire. In a good way.`]):"";
+  return `<div class="card fred-card">${FRED_AV}<div><div class="fred-h">Coach Fred Lasso <span>· post-game</span></div><p>“${pk(q)}${tail}”</p></div></div>`;
+}
+function fredPre(m){
+  let seed=[...(m?matchId(m):"fred-"+TODAY.slice(0,7))].reduce((a,c)=>(a*37+c.charCodeAt(0))>>>0,43);const R=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,pk=a=>a[Math.floor(R()*a.length)];
+  const O=m&&!m.stage?esc(view(m).opp):null;
+  return m?pk([`${O?`${O}? Great people, I'm sure. `:""}We're gonna go out there, give it everything, and then hug it out at the pub. In that order.`,
+      `My game plan is simple: pass to the folks in our shirts, and smile while you do it.`,`I told the team: be curious, not nervous. Then I told them to stretch. Mostly the stretching.`,
+      `I don't care about the result. Okay, I care a little. Okay, a lot. But I care about you all more.`])
+    :pk([`Off-season, folks! Rest those legs, hydrate those hearts, and I'll see you in ${esc((DATA.nextSeason||{}).name||"Winter 2027")}.`,`Somebody asked me what the plan is for next season. Same as always: more goals, fewer goals against, and snacks.`]);
+}
+
+/* pre-game thoughts from the pundit panel, under "Up next" (or a season preview in the off-season) */
+function pregamePundits(m,s){
+  const out=new Set((DATA.tabloid||{}).optOut||[]);
+  let seed=[...(m?matchId(m):"pre-"+TODAY.slice(0,7))].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,29);const R=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,pk=a=>a[Math.floor(R()*a.length)];
+  const tb=standings(s),us=tb.findIndex(r=>r.team===US)+1;let lines;
+  if(m){
+    const opp=m.stage?null:view(m).opp,O=opp?esc(opp):"whoever we get",started=ourMatches(s).some(x=>!x.bye&&x.hs!=null),them=opp&&started?tb.findIndex(r=>r.team===opp)+1:0;
+    const g=opp?allGames().filter(x=>oppOfGame(x.m)===opp&&view(x.m).played):[],w=g.filter(x=>view(x.m).r==="W").length,l=g.filter(x=>view(x.m).r==="L").length;
+    const h2h=g.length?`We're ${w}–${l} against them all-time.`:`We've never played them before.`, threat=opp?((DATA.dossiers||{})[opp]||{}).threat:0;
+    const star=(DATA.roster||[]).filter(r=>!/Retired|Alternate/.test(r.pos||"")&&!out.has(r.name));const pl=star.length?esc(pk(star).name.split(" ")[0]):"the captain";
+    lines=[`${m.stage?esc(m.label||m.stage)+". ":""}${h2h} ${them&&us&&started?`They're ${ord(them)}, we're ${ord(us)}. `:""}${them&&them<us?"Slight edge to them on paper.":them&&them>us?"We should be favourites, if we play our game.":"Too close to call."}`,
+      `${threat>=4?`${O} are a proper threat. `:""}${pk([`I'm worried about our shape. And our legs. And the weather, even though it's indoors.`,`${l>w?`History says this goes badly.`:`We always make these games harder than they need to be.`} Expect pain.`,`If ${pl} has an off night we're in trouble. Big trouble.`])}`,
+      pk([`${pl} is going to have a huge night, I can feel it! Beer Street to win 🙌`,`Big game, big vibes. We're going to be brilliant against ${O}!`,`I've got a really good feeling about this one. ${pl} to score first!`])];
+  } else {
+    const nm=esc((DATA.nextSeason||{}).name||"Winter 2027");
+    lines=[`We finished ${us?ord(us):"mid-table"} last season and reached the final. A top-three finish in ${nm} is realistic.`,
+      `Everyone's talking about the final. Nobody's talking about the defending. A long ${nm} awaits.`,
+      `${nm} is OUR season. Same squad, more belief, and a score to settle with Cappello 🙌`];
+  }
+  const P=[{n:"Lana R.",t:"Chief pundit",c:"#7a3b3b",i:"LR"},{n:"Cait P.",t:"Tactics analyst",c:"#3b5a7a",i:"CP"},{n:"Saharah S.",t:"Pitchside reporter",c:"#6a6a2f",i:"SS"}];
+  return `<div class="card pre-pundits"><div class="fred-pre">${FRED_AV}<div><div class="fred-h">Coach Fred Lasso <span>· ${m?"pre-game":"off-season"}</span></div><p>“${fredPre(m)}”</p></div></div>
+    <div class="pp-h">${m?"Pre-game thoughts":"Season preview"} <span>· The Pundit Panel</span></div><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===1?" dissent":""}">
+    <div class="pd-face" style="background:${p.c}">${p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===1?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div><p>“${lines[i]}”</p></div></div>`).join("")}</div></div>`;
 }
 
 /* Fred Lasso's tactics board: chalk Xs and Os, an arrow for each of our goals, and some deeply questionable notes */
