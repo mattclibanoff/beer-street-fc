@@ -884,6 +884,13 @@ body.season-summer #eggBird{position:relative}body.season-summer #eggBird .shade
 .ps-addr{font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9b98a;margin-top:2px}
 .ps-go{margin:8px 0 4px;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1f3a2a;background:#c9a227;padding:5px 12px;border-radius:3px}
 @media(prefers-reduced-motion:reduce){.pubsign{animation:none}}
+.fanzone{margin-top:28px}.fz-card{padding:6px 18px 12px}
+.fz-post{display:flex;gap:12px;padding:12px 0;border-top:1px solid rgba(var(--cream-rgb),.1)}.fz-post:first-child{border-top:0}
+.fz-av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 16px "Barlow Condensed",sans-serif;color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.fz-b{flex:1;min-width:0}.fz-h{font-size:14px}.fz-h span{color:var(--muted);margin-left:4px;font-size:12.5px}.fz-b p{margin:3px 0 4px;line-height:1.4}
+.fz-like{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;padding:2px 0}.fz-like.on{color:#e0607a}
+.fz-reply{display:flex;gap:10px;margin-top:8px;padding-left:4px;border-left:2px solid rgba(var(--cream-rgb),.15);padding:2px 0 2px 10px}.fz-reply .fz-av{flex-basis:28px;width:28px;height:28px;font-size:13px}
+.fz-note{margin:10px 0 0;font-size:12px;color:var(--muted);font-style:italic}
 </style>
 <script>
 /* Daily kit swap: green jersey on even days, purple on odd days (by the visitor's local date). */
@@ -1306,8 +1313,66 @@ function renderCurrentStandings(){
       <div class="side">${motmCard()}
         ${fixturePanels(s)}
       </div>
-    </div>`;
+    </div>
+    ${fanZone(s)}`;
 }
+
+/* ---------- Fan Zone: comments that write themselves each week from results, the table and stats ---------- */
+const FANS=[{n:"Joanna",c:"#b5473a",mood:"loyal"},{n:"Devon",c:"#3b6ea5",mood:"stats"},{n:"Roddy",c:"#6b6b2f",mood:"grump"},{n:"Liana",c:"#7a4fbf",mood:"tactics"},
+  {n:"Peter",c:"#2f7a5a",mood:"pub"},{n:"Andy",c:"#8a5a2b",mood:"short"},{n:"Grace",c:"#c0517a",mood:"kind"}];
+function fanFacts(s){
+  const out=new Set((DATA.tabloid||{}).optOut||[]),played=ourMatches(s).filter(m=>!m.bye&&m.hs!=null);
+  const last=played[played.length-1],lv=last&&view(last),tb=standings(s),pos=tb.findIndex(r=>r.team===US)+1,me=tb[pos-1]||{},top=tb[0]||{};
+  const nx=ourMatches(s).find(m=>!m.bye&&m.hs==null&&m.date>=TODAY);
+  let streak=0,sr=null;for(let i=played.length-1;i>=0;i--){const r=view(played[i]).r;if(sr===null)sr=r;if(r===sr)streak++;else break}
+  const st=last?statsFor(s,last)||[]:[],ok=p=>!out.has(p.name),first=n=>n.split(" ")[0];
+  const scorer=st.filter(ok).sort((a,b)=>(b.goals||0)-(a.goals||0))[0],mm=last&&motmFor(last.date);
+  const big=played.map(m=>({m,v:view(m)})).filter(x=>x.v.r==="W").sort((a,b)=>(b.v.f-b.v.a)-(a.v.f-a.v.a))[0];
+  return {last,lv,opp:last&&oppOfGame(last),stage:last&&last.stage?(last.label||last.stage).split(" vs ")[0]:"",pos,N:tb.length,pts:me.pts||0,gap:(top.pts||0)-(me.pts||0),topTeam:top.team,
+    nx,nxOpp:nx&&(nx.stage?(nx.label||nx.stage):view(nx).opp),streak,sr,final:isComplete(s),
+    scorer:scorer&&(scorer.goals||0)>=1?{n:first(scorer.name),g:scorer.goals}:null,mm:mm&&!out.has(mm)?first(mm):null,
+    big:big&&{opp:oppOfGame(big.m),f:big.v.f,a:big.v.a},gf:played.reduce((a,m)=>a+view(m).f,0),ga:played.reduce((a,m)=>a+view(m).a,0),games:played.length,
+    next:DATA.nextSeason&&DATA.nextSeason.name||"Winter 2027"};
+}
+function fanLines(F){
+  const W=F.lv&&F.lv.r==="W",L=F.lv&&F.lv.r==="L",sc=F.lv?`${F.lv.f}–${F.lv.a}`:"",O=F.opp?esc(F.opp):"them",off=F.final&&!F.nx;
+  const lines={
+    loyal:[W?`What a result against ${O}! ${sc}! Never doubted us for a second 💚`:L?`${sc} to ${O} hurts but I'm not going anywhere. Beer Street till I die.`:`A point's a point. Proud of this lot.`,
+      F.pos<=Math.ceil(F.N/2)?`${ord(F.pos)} in the table. Top half, where we belong.`:`${ord(F.pos)} is just a number. We go again!`,
+      off?`Counting down the days to ${esc(F.next)}. Who's renewing their season ticket? (It's free.)`:F.nx?`Big one against ${esc(F.nxOpp)} next. I'll be there with the flag.`:`Proud of every single one of them.`],
+    stats:[`For the record: ${F.gf} scored, ${F.ga} conceded in ${F.games} games. That's ${(F.gf/Math.max(1,F.games)).toFixed(1)} a game.`,
+      F.gap>0?`We're ${F.gap} point${F.gap===1?"":"s"} off ${esc(F.topTeam)}. Mathematically, anything is possible. Statistically, less so.`:`Top of the table. I've checked the maths three times.`,
+      F.big?`Still think the ${F.big.f}–${F.big.a} against ${esc(F.big.opp)} is our most complete performance. The xG agrees (I made it up).`:`Need more data. Bring on the next game.`,
+      F.streak>=2?`That's ${F.streak} ${F.sr==="W"?"wins":F.sr==="L"?"defeats":"draws"} in a row. ${F.sr==="W"?"Regression to the mean incoming.":"It can only go up from here (statistically)."}`:""],
+    grump:[W?`Won ${sc}, fine. Still wouldn't have happened in my day without a proper number 9.`:L?`${sc}. ${sc}! Back in my day we'd have been sent to the pub without our tea.`:`A draw. Like watching paint dry, but with shin pads.`,
+      `${ord(F.pos)}? I've seen better tables at IKEA.`,off?`Off-season again. At least nobody can lose a game.`:`Ticket prices are free and I still want a refund.`],
+    tactics:[L?`We were too narrow against ${O}. Width! WIDTH! I've said it every week.`:W?`The press against ${O} was elite. Someone show me the heat maps.`:`Too cautious. You have to commit numbers forward.`,
+      F.nx?`Against ${esc(F.nxOpp)} I'd go with a high line and pray. Mostly pray.`:`Next season I want to see a back three. Hear me out.`,
+      F.scorer?`${esc(F.scorer.n)}'s movement for those ${F.scorer.g} goal${F.scorer.g>1?"s":""} was textbook. Pure off-the-shoulder stuff.`:`Midfield needs one more body. Or one more pint. Same thing.`],
+    pub:[W?`${sc}! First round's on me at Beer Street. Second round's on Andy.`:L?`Tough one. Pub's open though, so it's not all bad.`:`Draw means half a celebration pint. House rules.`,
+      `Win or lose, the post-match pint hits different on Vanderbilt Ave.`,off?`Off-season training plan: Thursday nights at the bar, same as always.`:`Who's coming to the pub after the ${esc(F.nxOpp||"next")} game?`],
+    short:[W?"Get in!!!":L?"Gutted.":"Meh.",`${ord(F.pos)}.`,W?"Scenes 🍺":L?"Next week.":"Fine.","Up the Street.","👏👏👏"],
+    kind:[W?`So happy for everyone, you deserved that against ${O}! 🥰`:L?`Heads up everyone, you gave everything against ${O}. Proud of you ❤️`:`Lovely team effort, well played all!`,
+      F.mm?`Shout out to ${esc(F.mm)} for Player of the Match! So deserved.`:`Shout out to everyone who turned up and ran their hearts out.`,
+      `Remember to stretch and hydrate everyone! 💧`]};
+  return lines;
+}
+function fanZone(s){
+  const F=fanFacts(s),L=fanLines(F),wk=weekOf(TODAY);
+  let seed=wk*7919+13;const R=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
+  const order=FANS.slice().sort(()=>R()-.5).slice(0,5);   // five fans comment each week
+  const ago=["just now","12m","1h","3h","5h","yesterday","2d"];
+  const posts=order.map((f,i)=>{const pool=L[f.mood].filter(Boolean);return {f,t:pool[Math.floor(R()*pool.length)],likes:Math.floor(R()*24)+(i===0?6:0),ago:ago[Math.min(ago.length-1,i+Math.floor(R()*2))]}});
+  // one fan replies to another
+  const rp=FANS.find(f=>f!==posts[0].f&&f!==posts[1].f&&!order.includes(f))||FANS.find(f=>f!==posts[0].f);
+  const REPLY={grump:"Calm down.",kind:"Love this ❤️",short:"This.",pub:"See you at the bar 🍺",stats:"Source?",loyal:"100% agree!!",tactics:"Agreed. Now can we talk about our width?"};
+  const av=f=>`<span class="fz-av" style="background:${f.c}">${f.n[0]}</span>`;
+  return `<section class="fanzone"><div class="section-head"><h2><span class="sub">Updated every Monday</span>Fan Zone</h2></div>
+    <div class="card fz-card">${posts.map((p,i)=>`<div class="fz-post">${av(p.f)}<div class="fz-b"><div class="fz-h"><b>${p.f.n}</b><span>· ${p.ago}</span></div><p>${p.t}</p>
+      <div class="fz-a"><button type="button" class="fz-like" data-like>♥ <span>${p.likes}</span></button></div>
+      ${i===0?`<div class="fz-reply">${av(rp)}<div class="fz-b"><div class="fz-h"><b>${rp.n}</b><span>· ${p.ago==="just now"?"just now":"1h"}</span></div><p>${REPLY[rp.mood]}</p></div></div>`:""}</div></div>`).join("")}</div></section>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-like]");if(!b||b.classList.contains("on"))return;b.classList.add("on");const n=b.querySelector("span");n.textContent=+n.textContent+1});
 
 /* ---------- In / Out for the next game ---------- */
 const attGame=()=>{const ms=ourMatches(current).filter(m=>!m.bye&&m.hs==null&&m.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date)||tmin(a.time)-tmin(b.time));return ms[0]||null};
