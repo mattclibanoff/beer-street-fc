@@ -1333,7 +1333,8 @@ function fanFacts(s){
     nx,nxOpp:nx&&(nx.stage?(nx.label||nx.stage):view(nx).opp),streak,sr,final:isComplete(s),
     scorer:scorer&&(scorer.goals||0)>=1?{n:first(scorer.name),g:scorer.goals}:null,mm:mm&&!out.has(mm)?first(mm):null,
     big:big&&{opp:oppOfGame(big.m),f:big.v.f,a:big.v.a},gf:played.reduce((a,m)=>a+view(m).f,0),ga:played.reduce((a,m)=>a+view(m).a,0),games:played.length,
-    next:DATA.nextSeason&&DATA.nextSeason.name||"Winter 2027"};
+    next:DATA.nextSeason&&DATA.nextSeason.name||"Winter 2027",
+    pl:n=>out.has(n)?false:(st.find(p=>p.name===n)||null)};   // false = opted out, null = no stats for them yet
 }
 function fanLines(F){
   const W=F.lv&&F.lv.r==="W",L=F.lv&&F.lv.r==="L",sc=F.lv?`${F.lv.f}–${F.lv.a}`:"",O=F.opp?esc(F.opp):"them",off=F.final&&!F.nx;
@@ -1352,10 +1353,28 @@ function fanLines(F){
       F.scorer?`${esc(F.scorer.n)}'s movement for those ${F.scorer.g} goal${F.scorer.g>1?"s":""} was textbook. Pure off-the-shoulder stuff.`:`Midfield needs one more body. Or one more pint. Same thing.`],
     pub:[W?`${sc}! First round's on me at Beer Street. Second round's on Andy.`:L?`Tough one. Pub's open though, so it's not all bad.`:`Draw means half a celebration pint. House rules.`,
       `Win or lose, the post-match pint hits different on Vanderbilt Ave.`,off?`Off-season training plan: Thursday nights at the bar, same as always.`:`Who's coming to the pub after the ${esc(F.nxOpp||"next")} game?`],
-    short:[W?"Get in!!!":L?"Gutted.":"Meh.",`${ord(F.pos)}.`,W?"Scenes 🍺":L?"Next week.":"Fine.","Up the Street.","👏👏👏"],
-    hype:[W?`LET'S GOOOOO ${sc} 🔥🔥🔥 BEER STREET ON TOP OF THE WORLD`:L?`We go again!!! ${O} got lucky, we're coming back STRONGER 💪`:`Unbeaten in that one!!! 😤`,
-      `${ord(F.pos)} place and the vibes are IMMACULATE 🍺⚽`,off?`${esc(F.next)} hype starts NOW. Who's ready?? 🙋`:`${esc(F.nxOpp||"Next week")} don't know what's coming 😤😤`,
-      F.scorer?`${esc(F.scorer.n)} with ${F.scorer.g}?!?! MVP MVP MVP`:`This squad >>> every other squad`],
+    short:[W?"Get in!!! 🙌":L?"Proud anyway. ❤️":"Great effort.",`${ord(F.pos)}! Brilliant.`,W?"Scenes 🍺":L?"Love this team.":"Lovely stuff.","Up the Street! 💚","👏👏👏","Best team in Brooklyn."],
+    // Jaime is Connor B.'s biggest (and most honest) fan: a little critical, always fond
+    connor:(()=>{const p=F.pl("Connor B.");if(p===false)return null;const L2=[];
+      if(p){if(p.goals)L2.push(`Connor scored?! Lovely. Now please go back and defend, we need you there 😅`);
+        if((p.fouls||0)>=2)L2.push(`Connor, mate, ${p.fouls} fouls. Love the commitment, maybe a bit less of it next week 😬`);
+        if((p.giveaways||0)>=2)L2.push(`${p.giveaways} giveaways from Connor. Still my favourite defender, but come on 🙈`);
+        if((p.takeaways||0)>=2)L2.push(`${p.takeaways} takeaways from Connor, fine, I'll admit it, he was good. Don't let it go to his head.`);
+        if((p.plusMinus||0)<0)L2.push(`Connor finished ${p.plusMinus}. Not ideal, but I believe in him. Mostly.`);}
+      L2.push(W?`Good win. Connor was solid, but I want to see him bomb forward more. Be brave, Connor!`:L?`Tough night for the back line against ${O}. Connor will be fine, he just needs a nap and a stern talking-to 😅`:`Connor did alright. Not his best, not his worst. Solid 6/10, and I mean that with love.`,
+        `Connor's positioning is 80% genius, 20% mystery. Still my favourite.`,`Somebody tell Connor the halfway line isn't a force field. Go forward, mate!`,
+        off?`Hope Connor's working on his left foot this off-season. I'll be watching. Lovingly.`:`Against ${esc(F.nxOpp||"next week's lot")} I need Connor at 100%. Currently he's at about 85%. We can get there.`);
+      return L2})(),
+    // Andy only has eyes for Becca T., and nothing but good things to say
+    becca:(()=>{const p=F.pl("Becca T.");if(p===false)return null;const L2=[];
+      if(p){if(p.goals)L2.push(p.goals>1?`Becca. ${p.goals} goals. Unreal. 🙌`:"Becca. Goal. Class. 🙌");if((p.assists||0)>0)L2.push(`${p.assists} assist${p.assists>1?"s":""}. Becca. Genius.`);
+        if((p.takeaways||0)>=1)L2.push(`Becca won it back ${p.takeaways} time${p.takeaways>1?"s":""}. Engine. ❤️`);if((p.plusMinus||0)>=0)L2.push(`Becca +${p.plusMinus||0}. Obviously.`);}
+      L2.push(W?"Becca bossed it. 🙌":L?"Becca was brilliant anyway. ❤️":"Becca. Superb.","Becca ran the midfield. 👑","Becca. Class.","Best midfielder in the league. Becca. 💯",
+        off?"Already miss watching Becca play.":"Can't wait to watch Becca. 🍿");
+      return L2})(),
+    hype:[W?`${sc}, nice! Bit nervy in places, but I'll take it 😅`:L?`${sc}. Not our night, but honestly we've got this in us. Chins up.`:`A draw. Fine. Could've been more, could've been less 🤷`,
+      `${ord(F.pos)} place. Respectable. I want higher, but respectable.`,off?`${esc(F.next)}: let's tighten up at the back and we're contenders. Love you all.`:`If we turn up properly against ${esc(F.nxOpp||"them")}, we win. Big if 😅`,
+      F.scorer?`${esc(F.scorer.n)} with ${F.scorer.g}, lovely. Now do it again so I know it wasn't a fluke 😉`:`Good squad. Great people. Slightly chaotic defending.`],
     superstition:[W?`Wore the same socks as last week. Will be wearing them until we lose. Sorry to everyone near me.`:L?`Someone changed their pre-game routine. I won't name names. (It was me, I had a different sandwich.)`:`A draw means the lucky scarf is half working.`,
       `We're ${ord(F.pos)}. Not saying it's because I sat in the same seat every week, but it's because I sat in the same seat every week.`,
       off?`Keeping the lucky pint glass in a safe place until ${esc(F.next)}.`:`Nobody say the word "clean sheet" before the ${esc(F.nxOpp||"next")} game. NOBODY.`],
@@ -1369,10 +1388,11 @@ function fanZone(s){
   let seed=wk*7919+13;const R=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
   const order=FANS.slice().sort(()=>R()-.5).slice(0,7);   // seven of the nine fans comment each week
   const ago=["just now","12m","1h","3h","5h","8h","yesterday","2d","3d"];
-  const posts=order.map((f,i)=>{const pool=L[f.mood].filter(Boolean);return {f,t:pool[Math.floor(R()*pool.length)],likes:Math.floor(R()*24)+(i===0?6:0),ago:ago[Math.min(ago.length-1,i+Math.floor(R()*2))]}});
+  const FOCUS={Jaime:"connor",Andy:"becca"};
+  const posts=order.map((f,i)=>{const fp=FOCUS[f.n]&&L[FOCUS[f.n]];const pool=(fp&&fp.length&&R()<.75?fp:L[f.mood]).filter(Boolean);return {f,t:pool[Math.floor(R()*pool.length)],likes:Math.floor(R()*24)+(i===0?6:0),ago:ago[Math.min(ago.length-1,i+Math.floor(R()*2))]}});
   // one fan replies to another
   const rp=FANS.find(f=>f!==posts[0].f&&f!==posts[1].f&&!order.includes(f))||FANS.find(f=>f!==posts[0].f);
-  const REPLY={hype:"FACTS 🔥",superstition:"Don't jinx it.",grump:"Calm down.",kind:"Love this ❤️",short:"This.",pub:"See you at the bar 🍺",stats:"Source?",loyal:"100% agree!!",tactics:"Agreed. Now can we talk about our width?"};
+  const REPLY={hype:"Fair, but I'd say it's 50/50 😅",superstition:"Don't jinx it.",grump:"Calm down.",kind:"Love this ❤️",short:"Love this! 🙌",pub:"See you at the bar 🍺",stats:"Source?",loyal:"100% agree!!",tactics:"Agreed. Now can we talk about our width?"};
   const av=f=>`<span class="fz-av" style="background:${f.c}">${f.n[0]}</span>`;
   return `<section class="fanzone"><div class="section-head"><h2>Fan Zone</h2></div>
     <div class="card fz-card">${posts.map((p,i)=>`<div class="fz-post">${av(p.f)}<div class="fz-b"><div class="fz-h"><b>${p.f.n}</b><span>· ${p.ago}</span></div><p>${p.t}</p>
