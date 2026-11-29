@@ -898,6 +898,7 @@ body.season-summer #eggBird{position:relative}body.season-summer #eggBird .shade
 .fred-av{flex:0 0 42px;width:42px}.fred-av svg{width:42px;height:42px;display:block}
 .fred-h{font:800 15px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}.fred-h span{color:var(--muted);font-weight:600}
 .fred-card p,.fred-pre p{margin:3px 0 0;font-style:italic;font-size:15px;line-height:1.4}
+.pd-bottle{box-shadow:none;background:none!important}.pd-bottle svg{width:42px;height:42px;display:block}
 </style>
 <script>
 /* Daily kit swap: green jersey on even days, purple on odd days (by the visitor's local date). */
@@ -2005,6 +2006,20 @@ function renderTeam(slug){
   document.title=`${name} · Beer Street FC`;
 }
 
+/* pundit avatars: a bottle each (tequila for Lana, vodka for Cait, wine for Saharah) */
+const PUNDIT_BOTTLE={
+  LR:`<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="21" fill="#7a3b3b"/><rect x="18" y="5" width="6" height="5" rx="1" fill="#b07a3a"/><rect x="18.5" y="9" width="5" height="5" fill="#e8dcc0"/>
+    <path d="M14 18q0-4 7-4t7 4v16a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="rgba(240,235,220,.85)"/><path d="M15 22h12v11a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2z" fill="#f0c04a"/>
+    <rect x="15.5" y="24" width="11" height="7" rx="1" fill="#2f6b3a"/><path d="M21 25.5l1.2 2.2 2.3.3-1.7 1.6.4 2.3-2.2-1.1-2.2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#f0c04a"/>
+    <path d="M27 31a5 5 0 0 0 7-3l-7-1z" fill="#7cc242" stroke="#3f7a1e" stroke-width=".8"/></svg>`,
+  CP:`<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="21" fill="#3b5a7a"/><rect x="18.5" y="4" width="5" height="5" rx="1" fill="#f3f3f3"/>
+    <path d="M18.5 9h5v4q4 2 4 6v15a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3V19q0-4 4-6z" fill="rgba(235,245,255,.92)" stroke="#cfe3f5" stroke-width=".8"/>
+    <rect x="14.5" y="22" width="13" height="9" fill="#1f4f9a"/><rect x="14.5" y="24" width="13" height="1" fill="#e9c46a"/><path d="M17 28h8" stroke="#fff" stroke-width="1.2"/>
+    <path d="M17 15v18" stroke="rgba(255,255,255,.8)" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  SS:`<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="21" fill="#6a6a2f"/><rect x="19" y="3" width="4" height="7" rx="1" fill="#7a1f2b"/>
+    <path d="M19 10h4v6q4 2 4 6v13a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V22q0-4 4-6z" fill="#2c3d26"/><path d="M15 26h12v9a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#5e1424"/>
+    <rect x="16" y="23" width="10" height="8" rx="1" fill="#f3ead6"/><path d="M18 26h6M18.5 28.5h5" stroke="#7a1f2b" stroke-width="1"/><path d="M17.5 18v6" stroke="rgba(255,255,255,.3)" stroke-width="1.4" stroke-linecap="round"/></svg>`};
+
 /* the pundit panel: Saharah always sees the bright side, Cait never does, Lana calls it down the middle */
 /* league table as it stood after a given date (regular season only) */
 function tableAt(s,date){
@@ -2061,7 +2076,7 @@ function punditPanel(m,v,opp,s,gs,motm){
       // Saharah: everyone's a hero
       sc?`${first(sc.name)} with ${pl(sc.goals,"goal")}! Give them the armband.`:ta?`${first(ta.name)}'s ${ta.takeaways} takeaways were a masterclass.`:sv?`${first(sv.name)} made ${pl(sv.saves,"save")}. A wall. A beautiful wall.`:mm?`${first(mm)} was magnificent. Player of the season, calling it now.`:""];
   return `<div class="card pundit-card"><h3>The Pundit Panel</h3><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===odd?" dissent":""}">
-    <div class="pd-face" style="background:${p.c}">${p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===odd?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div>
+    <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===odd?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div>
     <p>“${PL[i]||esc(pk(p.L[tag]).replace("${opp}",opp))} ${ST[i]}”</p><div class="pd-score">Rating: <b>${p.sc}</b>/10</div></div></div>`).join("")}</div></div>`;
 }
 
@@ -2109,7 +2124,7 @@ function pregamePundits(m,s){
   const P=[{n:"Lana R.",t:"Chief pundit",c:"#7a3b3b",i:"LR"},{n:"Cait P.",t:"Tactics analyst",c:"#3b5a7a",i:"CP"},{n:"Saharah S.",t:"Pitchside reporter",c:"#6a6a2f",i:"SS"}];
   return `<div class="card pre-pundits"><div class="fred-pre">${FRED_AV}<div><div class="fred-h">Coach Fred Lasso <span>· ${m?"pre-game":"off-season"}</span></div><p>“${fredPre(m)}”</p></div></div>
     <div class="pp-h">${m?"Pre-game thoughts":"Season preview"} <span>· The Pundit Panel</span></div><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===1?" dissent":""}">
-    <div class="pd-face" style="background:${p.c}">${p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===1?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div><p>“${lines[i]}”</p></div></div>`).join("")}</div></div>`;
+    <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===1?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div><p>“${lines[i]}”</p></div></div>`).join("")}</div></div>`;
 }
 
 /* Fred Lasso's tactics board: chalk Xs and Os, an arrow for each of our goals, and some deeply questionable notes */
