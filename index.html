@@ -1400,6 +1400,21 @@ function fanLines(F){
         `Shaydah makes everyone around her better. Just saying ✨`,`Shout out to Shaydah for always being the first to high-five everyone 🙌`,
         off?`Can't wait to watch Shaydah in ${esc(F.next)}! 🥰`:`Good luck against ${esc(F.nxOpp||"them")}, Shaydah! We're all cheering for you 📣`);
       return L2})(),
+    // Roddy grumbles about everything except Matt, James, Tucker and Dave, who he adores
+    roddy:(()=>{const pool=[];[["Matt C.","the skipper"],["James C.","the keeper"],["Tucker T.","the midfield general"],["Dave K.","Dave"]].forEach(([n,role])=>{const p=F.pl(n);if(p===false)return;const f=esc(n.split(" ")[0]);
+      if(p){if(p.goals)pool.push(`${f} scored ${p.goals>1?p.goals:"one"}. Only one out there who knows where the goal is. Always said so.`);if((p.saves||0)>=3)pool.push(`${p.saves} saves from ${f}. If the rest defended like he saves, we'd be champions.`);
+        if((p.assists||0)>0)pool.push(`${f} laid one on a plate. Wasted on this lot, frankly.`);}
+      pool.push(W?`Only reason we won was ${f}. The rest? Don't get me started.`:L?`Lost, but ${f} was the best player on the pitch by a mile. Not even close.`:`${f} carried that draw on his back. As usual.`,
+        n==="Matt C."?`Matt's a proper old-school captain. Haven't seen one like him since 1987.`:n==="James C."?`James is the best keeper this side of the river. Built like a tree, reflexes like a cat.`
+          :n==="Tucker T."?`Tucker runs that midfield like it owes him money. Love to see it.`:`Dave plays football the way it's meant to be played. Hard, honest and slightly confused.`)});return pool})(),
+    // Liana breaks down the tactics, and her tactics all revolve around Matt, James, Tucker and Dave
+    liana:(()=>{const pool=[];[["Matt C.","FW"],["James C.","GK"],["Tucker T.","MF"],["Dave K.","FW"]].forEach(([n,pos])=>{const p=F.pl(n);if(p===false)return;const f=esc(n.split(" ")[0]);
+      if(p){if(p.goals)pool.push(`${f}'s movement for ${p.goals>1?"those "+p.goals+" goals":"that goal"} was textbook. Pure off-the-shoulder stuff.`);if((p.takeaways||0)>=2)pool.push(`${p.takeaways} takeaways from ${f}. That's what a counter-press trigger looks like.`);
+        if((p.saves||0)>=3)pool.push(`${f}'s ${p.saves} saves came from positioning, not luck. Watch where he stands.`);}
+      pool.push(pos==="GK"?`James sweeping off his line is our secret weapon. Nobody talks about it. I talk about it constantly.`
+        :pos==="MF"?`Tucker as the deep-lying playmaker is the key to everything. Build through Tucker and we win.`
+        :n==="Matt C."?`Matt dropping into the half-space pulls their centre-back out every single time. Elite.`:`Dave's off-ball running stretches the whole defence. Underrated. Criminally underrated.`,
+        F.nx?`Against ${esc(F.nxOpp)}: overload with Tucker, release ${n==="Tucker T."?"Matt":f}. Trust me.`:`Next season: build everything around ${f}. I've drawn diagrams.`)});return pool})(),
     hype:[W?`${sc}, nice! Bit nervy in places, but I'll take it 😅`:L?`${sc}. Not our night, but honestly we've got this in us. Chins up.`:`A draw. Fine. Could've been more, could've been less 🤷`,
       `${ord(F.pos)} place. Respectable. I want higher, but respectable.`,off?`${esc(F.next)}: let's tighten up at the back and we're contenders. Love you all.`:`If we turn up properly against ${esc(F.nxOpp||"them")}, we win. Big if 😅`,
       F.scorer?`${esc(F.scorer.n)} with ${F.scorer.g}, lovely. Now do it again so I know it wasn't a fluke 😉`:`Good squad. Great people. Slightly chaotic defending.`],
@@ -1416,8 +1431,8 @@ function fanZone(s){
   let seed=wk*7919+13;const R=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
   const order=FANS.slice().sort(()=>R()-.5).slice(0,7);   // seven of the nine fans comment each week
   const ago=["just now","12m","1h","3h","5h","8h","yesterday","2d","3d"];
-  const FOCUS={Jaime:"connor",Andy:"becca",Anthony:"anthony",Joanna:"joanna",Grace:"shaydah"};
-  const posts=order.map((f,i)=>{const fp=FOCUS[f.n]&&L[FOCUS[f.n]];const pool=(fp&&fp.length&&R()<.75?fp:L[f.mood]).filter(Boolean);return {f,t:pool[Math.floor(R()*pool.length)],likes:Math.floor(R()*24)+(i===0?6:0),ago:ago[Math.min(ago.length-1,i+Math.floor(R()*2))]}});
+  const FOCUS={Jaime:"connor",Andy:"becca",Anthony:"anthony",Joanna:"joanna",Grace:"shaydah",Roddy:"roddy",Liana:"liana"};
+  const posts=order.map((f,i)=>{const fp=FOCUS[f.n]&&L[FOCUS[f.n]];const pool=(fp&&fp.length&&R()<(f.n==="Roddy"||f.n==="Liana"?.85:.75)?fp:L[f.mood]).filter(Boolean);return {f,t:pool[Math.floor(R()*pool.length)],likes:Math.floor(R()*24)+(i===0?6:0),ago:ago[Math.min(ago.length-1,i+Math.floor(R()*2))]}});
   // one fan replies to another
   const rp=FANS.find(f=>f!==posts[0].f&&f!==posts[1].f&&!order.includes(f))||FANS.find(f=>f!==posts[0].f);
   const REPLY={hype:"Fair, but I'd say it's 50/50 😅",superstition:"Don't jinx it.",grump:"Calm down.",kind:"Love this ❤️",short:"Love this! 🙌",pub:"See you at the bar 🍺",stats:"Source?",loyal:"100% agree!!",tactics:"Agreed. Now can we talk about our width?"};
