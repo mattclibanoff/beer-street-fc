@@ -2102,8 +2102,8 @@ function punditPanel(m,v,opp,s,gs,motm){
       fo?`${first(fo.name)} gave away ${pl(fo.fouls,"foul")}. The fines committee will be busy.`:wasteful?`${first(wasteful.name)} had ${wasteful.shots} shots and nothing to show for it.`:lowPM?`${first(lowPM.name)} finished ${lowPM.plusMinus}. Numbers don't lie.`:sc?`${first(sc.name)} scored ${sc.goals}. Fine. Anyone could against that defence.`:mm?`${first(mm)} got player of the match? Generous.`:"",
       // Saharah: everyone's a hero
       sc?`${first(sc.name)} with ${pl(sc.goals,"goal")}! Give them the armband.`:ta?`${first(ta.name)}'s ${ta.takeaways} takeaways were a masterclass.`:sv?`${first(sv.name)} made ${pl(sv.saves,"save")}. A wall. A beautiful wall.`:mm?`${first(mm)} was magnificent. Player of the season, calling it now.`:""];
-  return `<div class="card pundit-card"><h3>The Pundit Panel</h3><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===odd?" dissent":""}">
-    <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===odd?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div>
+  return `<div class="card pundit-card"><h3>The Pundit Panel</h3><div class="pundits">${P.map((p,i)=>`<div class="pundit">
+    <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}</div><div class="pd-title">${p.t}</div>
     <p>“${PL[i]||esc(pk(p.L[tag]).replace("${opp}",opp))} ${ST[i]}”</p><div class="pd-score">Rating: <b>${p.sc}</b>/10</div></div></div>`).join("")}</div></div>`;
 }
 
@@ -2156,10 +2156,10 @@ function pregamePundits(m,s,paper){
   const P=[{n:"Lana R.",t:"Chief pundit",c:"#7a3b3b",i:"LR"},{n:"Cait P.",t:"Tactics analyst",c:"#3b5a7a",i:"CP"},{n:"Saharah S.",t:"Pitchside reporter",c:"#6a6a2f",i:"SS"}];
   if(paper)return `<div class="np-pund"><h3>${m?"The Pundits Predict":"The Pundits Look Ahead"}</h3>
     <p class="np-fred"><b>Coach Fred Lasso:</b> “${fredPre(m)}”</p>
-    <div class="np-pund-grid">${P.map((p,i)=>`<p><b>${p.n}</b>${i===1?" <i>(dissenting)</i>":""}: “${lines[i]}”</p>`).join("")}</div></div>`;
+    <div class="np-pund-grid">${P.map((p,i)=>`<p><b>${p.n}</b>: “${lines[i]}”</p>`).join("")}</div></div>`;
   return `<div class="card pre-pundits"><div class="fred-pre">${FRED_AV}<div><div class="fred-h">Coach Fred Lasso <span>· ${m?"pre-game":"off-season"}</span></div><p>“${fredPre(m)}”</p></div></div>
-    <div class="pp-h">${m?"Pre-game thoughts":"Season preview"} <span>· The Pundit Panel</span></div><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===1?" dissent":""}">
-    <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===1?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div><p>“${lines[i]}”</p></div></div>`).join("")}</div></div>`;
+    <div class="pp-h">${m?"Pre-game thoughts":"Season preview"} <span>· The Pundit Panel</span></div><div class="pundits">${P.map((p,i)=>`<div class="pundit">
+    <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}</div><div class="pd-title">${p.t}</div><p>“${lines[i]}”</p></div></div>`).join("")}</div></div>`;
 }
 
 /* Fred Lasso's tactics board: chalk Xs and Os, an arrow for each of our goals, and some deeply questionable notes */
