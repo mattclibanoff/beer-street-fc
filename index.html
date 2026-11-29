@@ -900,6 +900,12 @@ body.season-summer #eggBird{position:relative}body.season-summer #eggBird .shade
 .fred-card p,.fred-pre p{margin:3px 0 0;font-style:italic;font-size:13.5px;line-height:1.4}
 .pd-bottle{box-shadow:none;background:none!important}.pd-bottle svg{width:42px;height:42px;display:block}
 .pundit-card .pundit p{font-size:14px;line-height:1.4}.pundit .pd-name{font-size:15px}.pd-score{font-size:12px!important}.pd-score b{font-size:14px!important}.fred-h{font-size:13.5px!important}
+.np-pund{margin:16px 0 4px;border-top:3px double var(--rule);padding-top:6px}
+.np-pund h3{font-family:"IM Fell English SC",serif;font-size:20px;letter-spacing:.06em;margin:2px 0 8px;text-align:center;color:var(--paper-ink)}
+.np-pund p{font-family:"IM Fell English",serif;font-size:14.5px;line-height:1.35;margin:0 0 6px}.np-pund b{font-family:"IM Fell English SC",serif;font-weight:400;font-size:1.05em}
+.np-fred{text-align:center;font-style:italic;margin-bottom:10px!important}
+.np-pund-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}.np-pund-grid p{padding:0 0 0 12px;border-left:1px solid var(--rule)}.np-pund-grid p:first-child{border-left:0;padding-left:0}
+@media(max-width:700px){.np-pund-grid{grid-template-columns:1fr}.np-pund-grid p{border-left:0;padding-left:0;border-top:1px dotted var(--rule);padding-top:6px}.np-pund-grid p:first-child{border-top:0}}
 </style>
 <script>
 /* Daily kit swap: green jersey on even days, purple on odd days (by the visitor's local date). */
@@ -949,6 +955,7 @@ body.season-summer #eggBird{position:relative}body.season-summer #eggBird .shade
     <p class="np-deck" id="npDeck"></p>
     <hr class="np-rule">
     <div class="np-odds" id="npOdds" hidden></div>
+    <div id="npPund"></div>
     <div id="npRivals"></div>
     <div id="npAlm"></div>
     </div>
@@ -1315,7 +1322,7 @@ function renderCurrentStandings(){
         <div class="vs">${next.stage?esc(next.stage)+`<span>·</span>`+esc(next.label):`Beer Street FC<span>${view(next).home?"vs":"@"}</span>${esc(view(next).opp)}`}</div>
         <a class="np-more" href="#${matchId(next)}">Match preview →</a></div>
       <div class="when"><b>${fmtDate(next.date,{weekday:"short",month:"short",day:"numeric"})} · ${next.time}</b>${esc(next.field)}${next.date>=TODAY?calMenu(next,s):""}</div>
-    </div></div>${next.date>=TODAY?`<div class="tipjar-slot" data-tipjar="${matchId(next).slice(6)}" data-for="${esc(next.stage?(next.label||next.stage):"vs "+view(next).opp)}"></div>`:""}</div>${next.date>=TODAY?pregamePundits(next,s):""}${next.date>=TODAY?`<div id="attWidget" class="att" hidden></div>`:""}`:`<div class="upnext-row">${offSeasonCard()}<div class="tipjar-slot" data-tipjar="opener-${esc(((DATA.nextSeason||{}).name||"Winter 2027").toLowerCase().replace(/[^a-z0-9]+/g,"-"))}" data-for="${esc(((DATA.nextSeason||{}).name||"Winter 2027"))} opener"></div></div>${pregamePundits(null,s)}`}
+    </div></div>${next.date>=TODAY?`<div class="tipjar-slot" data-tipjar="${matchId(next).slice(6)}" data-for="${esc(next.stage?(next.label||next.stage):"vs "+view(next).opp)}"></div>`:""}</div>${next.date>=TODAY?`<div id="attWidget" class="att" hidden></div>`:""}`:`<div class="upnext-row">${offSeasonCard()}<div class="tipjar-slot" data-tipjar="opener-${esc(((DATA.nextSeason||{}).name||"Winter 2027").toLowerCase().replace(/[^a-z0-9]+/g,"-"))}" data-for="${esc(((DATA.nextSeason||{}).name||"Winter 2027"))} opener"></div></div>`}
     ${teamSummary(s)}
     <div class="grid">
       <div class="card flush">${standingsTable(s)}</div>
@@ -2128,7 +2135,7 @@ function fredPre(m){
 }
 
 /* pre-game thoughts from the pundit panel, under "Up next" (or a season preview in the off-season) */
-function pregamePundits(m,s){
+function pregamePundits(m,s,paper){
   const out=new Set((DATA.tabloid||{}).optOut||[]);
   let seed=[...(m?matchId(m):"pre-"+TODAY.slice(0,7))].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,29);const R=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,pk=a=>a[Math.floor(R()*a.length)];
   const tb=standings(s),us=tb.findIndex(r=>r.team===US)+1;let lines;
@@ -2147,6 +2154,9 @@ function pregamePundits(m,s){
       `${nm} is OUR season. Same squad, more belief, and a score to settle with Cappello 🙌`];
   }
   const P=[{n:"Lana R.",t:"Chief pundit",c:"#7a3b3b",i:"LR"},{n:"Cait P.",t:"Tactics analyst",c:"#3b5a7a",i:"CP"},{n:"Saharah S.",t:"Pitchside reporter",c:"#6a6a2f",i:"SS"}];
+  if(paper)return `<div class="np-pund"><h3>${m?"The Pundits Predict":"The Pundits Look Ahead"}</h3>
+    <p class="np-fred"><b>Coach Fred Lasso:</b> “${fredPre(m)}”</p>
+    <div class="np-pund-grid">${P.map((p,i)=>`<p><b>${p.n}</b>${i===1?" <i>(dissenting)</i>":""}: “${lines[i]}”</p>`).join("")}</div></div>`;
   return `<div class="card pre-pundits"><div class="fred-pre">${FRED_AV}<div><div class="fred-h">Coach Fred Lasso <span>· ${m?"pre-game":"off-season"}</span></div><p>“${fredPre(m)}”</p></div></div>
     <div class="pp-h">${m?"Pre-game thoughts":"Season preview"} <span>· The Pundit Panel</span></div><div class="pundits">${P.map((p,i)=>`<div class="pundit${i===1?" dissent":""}">
     <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}${i===1?` <span class="pd-tag">disagrees</span>`:""}</div><div class="pd-title">${p.t}</div><p>“${lines[i]}”</p></div></div>`).join("")}</div></div>`;
@@ -2776,7 +2786,7 @@ function recapFront(g,s,L){
 function renderLanding(){
   const L=DATA.landing||{}; const el=document.getElementById("landing");
   if(!L.show) return false;
-  birthdayFront();rivalryFront();{const a=document.getElementById("npAlm");if(a)a.innerHTML=almanac()}
+  birthdayFront();rivalryFront();{const pe=document.getElementById("npPund");if(pe){const nx=ourMatches(current).find(m=>!m.bye&&m.hs==null&&m.date>=TODAY);pe.innerHTML=pregamePundits(nx||null,current,true)}}{const a=document.getElementById("npAlm");if(a)a.innerHTML=almanac()}
   const s=current, byTime=(a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"");
   const games=ourMatches(s).filter(m=>!m.bye).sort(byTime);
   const hasRes=m=>m&&m.hs!=null&&m.as!=null;
