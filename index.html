@@ -80,6 +80,8 @@ footer .fm-logo.tinted{background:var(--cream-2)}
 nav.tabs{position:sticky;top:0;z-index:5;background:var(--ink);border-bottom:1px solid var(--plum-soft)}
 .tabs-inner{max-width:1120px;margin:0 auto;padding:14px 16px 16px;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none}
 .tabs-inner::-webkit-scrollbar{display:none}
+@media(min-width:700px){.tabs-inner{flex-wrap:wrap;overflow:visible;gap:12px 12px;justify-content:center}}
+@media(max-width:699px){nav.tabs{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.tabs-inner::after{content:"";flex:0 0 44px}}
 /* Tabs styled like the FOOTBALL CLUB badge: today's kit colour, cream lettering; hover wipes to the other kit */
 .tab{flex:none;border:0;white-space:nowrap;cursor:pointer;color:var(--cream);
   font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:17px;letter-spacing:.1em;text-transform:uppercase;
@@ -3232,6 +3234,12 @@ renderCurrentStandings();renderCurrentStats();renderPastStandings();renderPastSt
 show(location.hash.slice(1));
 renderLanding();
 applyMood();   // after the landing decides whether it shows, so the 30 seconds start once you are on the site
+</script>
+<script>
+/* keep the selected tab in view when the tab bar has to scroll (phones) */
+(function(){const bar=document.querySelector(".tabs-inner");if(!bar)return;
+  const show=()=>{const t=bar.querySelector('.tab[aria-selected="true"]');if(t&&bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:t.offsetLeft-bar.clientWidth/2+t.offsetWidth/2,behavior:"smooth"})};
+  new MutationObserver(show).observe(bar,{subtree:true,attributes:true,attributeFilter:["aria-selected"]});setTimeout(show,300);})();
 </script>
 </body>
 </html>
