@@ -414,7 +414,12 @@ td .cflag::after{bottom:auto;top:calc(100% + 8px)}
 td .cap::after{bottom:auto;top:calc(100% + 8px)}
 
 /* in / out */
-.att{margin:-8px 0 24px;border:3px double rgba(var(--cream-rgb),.32);background:var(--ink-2);padding:16px 20px}
+.att{margin:-12px 0 20px;border:1px solid rgba(var(--cream-rgb),.18);background:var(--ink-2);padding:0;border-radius:6px}
+.att-mini summary{display:flex;align-items:center;gap:12px;padding:8px 14px;cursor:pointer;list-style:none;font-size:13.5px;flex-wrap:wrap}.att-mini summary::-webkit-details-marker{display:none}
+.att-t{font:800 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em}.att-n{color:var(--muted)}.att-n b{color:var(--cream);font-weight:700}.att-n b.in{color:var(--win)}.att-n b.out{color:var(--loss)}
+.att-names{flex:1;min-width:0;color:var(--cream-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.att-more{color:var(--muted);transition:transform .2s}.att-mini[open] .att-more{transform:rotate(180deg)}.att-mini[open] .att-names{display:none}
+.att-list{padding:2px 14px 10px;font-size:13.5px;line-height:1.6}.att-list .att-k{font-size:12px;margin-right:4px}
+@media(max-width:560px){.att-names{flex-basis:100%;order:3}}
 .att-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;margin-bottom:12px}
 .att-head h3{margin:0}
 .att-count{font-size:15px;color:var(--muted)}.att-count b{font:800 22px "Barlow Condensed",sans-serif;color:var(--cream);margin:0 3px 0 10px}
@@ -1521,17 +1526,18 @@ function attLists(ans){const sq=attSquad(),inn=[],out=[],none=[];
   Object.keys(ans).filter(n=>!sq.some(r=>r.name===n)).forEach(n=>(ans[n].s==="in"?inn:out).push({name:n}));
   return {inn,out,none};}
 const attName=r=>(DATA.roster||[]).some(x=>x.name===r.name)?plink(r.name):esc(r.name);
+function attCompact(g,ans,withDate){
+  const {inn,out,none}=attLists(ans),first=r=>esc(r.name.split(" ")[0]);
+  return `<details class="att-mini"><summary><span class="att-t">Who's in${withDate?` · ${fmtDate(g.date,{weekday:"short",month:"short",day:"numeric"})}`:""}</span>
+      <span class="att-n"><b class="in">${inn.length}</b> in · <b class="out">${out.length}</b> out · <b>${none.length}</b> ?</span>
+      <span class="att-names">${inn.length?inn.map(first).join(", "):"Nobody yet"}</span><span class="att-more">▾</span></summary>
+    <div class="att-list"><div><span class="att-k in">In</span> ${inn.map(attName).join(", ")||"–"}</div><div><span class="att-k out">Out</span> ${out.map(attName).join(", ")||"–"}</div>
+      <div class="muted"><span class="att-k">No reply</span> ${none.map(r=>esc(r.name)).join(", ")||"–"}</div></div></details>`;
+}
 async function renderAttWidget(){
   const el=document.getElementById("attWidget"), g=attGame(); if(!el||!g) return;
   const ans=await attLoad(g.date); if(!ans) return;   // no storage here (e.g. the Claude preview): keep it hidden
-  const {inn,out,none}=attLists(ans);
-  el.innerHTML=`<div class="att-head"><h3>Who's in · ${fmtDate(g.date,{weekday:"short",month:"short",day:"numeric"})}</h3>
-      <div class="att-count"><b class="in">${inn.length}</b> in <b class="out">${out.length}</b> out <b>${none.length}</b> no reply</div></div>
-    <div class="att-cols">
-      <div><div class="att-k in">In</div>${inn.length?inn.map(r=>`<div>${attName(r)}</div>`).join(""):`<div class="muted">Nobody yet</div>`}</div>
-      <div><div class="att-k out">Out</div>${out.length?out.map(r=>`<div>${attName(r)}</div>`).join(""):`<div class="muted">–</div>`}</div>
-      <div><div class="att-k">No reply</div>${none.map(r=>`<div class="muted">${esc(r.name)}</div>`).join("")||`<div class="muted">–</div>`}</div>
-    </div>`;
+  el.innerHTML=attCompact(g,ans,true);
   el.hidden=false;
 }
 /* the private page: beerstreetfc.com/#in-<key> (the key never reaches the server's address logs) */
@@ -2028,11 +2034,7 @@ function renderMatch(id){
 async function renderAttInto(elId,g){
   const el=document.getElementById(elId); if(!el) return;
   const ans=await attLoad(g.date); if(!ans) return;
-  const {inn,out,none}=attLists(ans);
-  el.innerHTML=`<div class="att-head"><h3>Who's in</h3><div class="att-count"><b class="in">${inn.length}</b> in <b class="out">${out.length}</b> out <b>${none.length}</b> no reply</div></div>
-    <div class="att-cols"><div><div class="att-k in">In</div>${inn.map(r=>`<div>${attName(r)}</div>`).join("")||`<div class="muted">Nobody yet</div>`}</div>
-    <div><div class="att-k out">Out</div>${out.map(r=>`<div>${attName(r)}</div>`).join("")||`<div class="muted">–</div>`}</div>
-    <div><div class="att-k">No reply</div>${none.map(r=>`<div class="muted">${esc(r.name)}</div>`).join("")||`<div class="muted">–</div>`}</div></div>`;
+  el.innerHTML=attCompact(g,ans,false);
   el.hidden=false;
 }
 
