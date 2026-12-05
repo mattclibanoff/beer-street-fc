@@ -926,6 +926,8 @@ body.season-summer #eggBird{position:relative}body.season-summer #eggBird .shade
 .div-tabs{display:flex;gap:6px;padding:10px 12px 8px;border-bottom:1px solid rgba(var(--cream-rgb),.12)}
 .div-tabs button{font:700 13px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;background:none;color:var(--muted);border:1px solid rgba(var(--cream-rgb),.2);border-radius:999px;padding:4px 12px;cursor:pointer}
 .div-tabs button[aria-selected="true"]{background:rgba(var(--cream-rgb),.12);color:var(--cream);border-color:rgba(var(--cream-rgb),.45)}
+.kx-cal{margin-top:8px;display:block}.kx-cal>summary{display:block;text-align:center;font-size:12.5px;border:1px solid rgba(var(--cream-rgb),.25);border-radius:999px;padding:5px 8px;color:var(--cream)}
+.kx-cal .cal-pop{position:static;margin-top:6px;box-shadow:none}.kx-cal .cal-pop small{display:block;padding:4px 10px 2px;font-size:11px;color:var(--muted)}
 </style>
 <script>
 /* Daily kit swap: green jersey on even days, purple on odd days (by the visitor's local date). */
@@ -1528,6 +1530,11 @@ function renderKicks(){
     <div class="kx-tabs"><button type="button" aria-expanded="false" data-kx="fx">📅 Fixtures</button><button type="button" aria-expanded="false" data-kx="tb">📊 Standings</button></div>
     <div class="kx-pane" data-kxp="fx" hidden><ul class="kx-fx">${ms.map(m=>{const r=m.hs!=null?res(m):null;return `<li class="${m===nx?"nx":""}"><span class="kx-d">${fmtDate(m.date,{month:"short",day:"numeric"})}</span><span class="kx-o">${m.stage?esc(m.label||m.stage):(home(m)?"vs ":"@ ")+esc(opp(m))}</span><span class="kx-r ${r?r.r:""}">${r?`${r.r} ${r.f}–${r.a}`:esc(m.time||"")}</span></li>`}).join("")}</ul></div>
     <div class="kx-pane" data-kxp="tb" hidden><table class="kx-tb"><thead><tr><th>#</th><th class="l">Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.team===K.name?"us":""}"><td>${i+1}</td><td class="l">${esc(r.team)}</td><td>${r.gp}</td><td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td></tr>`).join("")}</tbody></table></div>
+    <details class="cal kx-cal"><summary>📆 Add all games to calendar</summary><div class="cal-pop">
+      <a href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent("https://beerstreetfc.com/api/kicks-calendar")}" target="_blank" rel="noopener">Google Calendar</a>
+      <a href="webcal://beerstreetfc.com/api/kicks-calendar">Apple / Outlook</a>
+      <a href="https://beerstreetfc.com/api/kicks-calendar" download="ny-kicks.ics">Download .ics</a>
+      <small>Subscribes you to every game. Times and results update on their own.</small></div></details>
     <div class="kx-foot">Sundays at ${esc(K.venue||"")} · <a href="${esc(K.schedule)}" target="_blank" rel="noopener">League page ↗</a></div></div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-kx]");if(!b)return;const c=b.closest(".kx-card");
