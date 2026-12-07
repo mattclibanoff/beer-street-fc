@@ -69,6 +69,27 @@ h2::after{content:"";flex:1;height:2px;background:var(--line)}
 .lu[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1410}
 .lu.k{border-style:dashed}.lu.gst{color:var(--muted)}.lu.gst[aria-pressed=true]{color:#1b1410}
 .lu.more{border-style:dotted;color:var(--muted);font-weight:500}
+/* side-by-side grid: one column per player on the field, one row per stat; tap a box to add one */
+main{display:flex;flex-direction:column}body.grid .meta,body.grid .hint,body.grid main>p:last-child{order:2}body.grid #groups{order:1}
+body.grid main{padding-top:8px}
+body.grid .lu{min-height:28px;font-size:12.5px;padding:0 8px}
+.gwrap{overflow-x:auto;margin:0 -4px}
+.gt{width:100%;border-collapse:separate;border-spacing:3px 2px;table-layout:fixed;min-width:calc(46px + var(--n)*58px)}
+.gt th{font:800 14px/1.05 "Barlow Condensed";font-style:italic;text-align:center;padding:3px 1px 4px;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt th small{display:block;font:800 13px/1 "Barlow Condensed";font-style:normal;color:var(--muted);margin-top:2px}.gt th small .up{color:var(--win)}.gt th small .dn{color:var(--loss)}
+.gt th.k{color:var(--gold)}
+.gt td.lab{width:46px;font:600 11px/1 Barlow;color:var(--muted);text-align:right;padding-right:3px;white-space:nowrap}
+.gt td{padding:0}
+.gb{display:block;width:100%;height:28px;border:0;border-radius:6px;background:#2a2030;font:800 18px/1 "Barlow Condensed"}
+.gb.z{color:#6b5b67;background:#1d1622}
+.gb:active,.gb.hit{background:var(--gold);color:#1b1410}
+.gt tr.goals .gb:not(.z){background:var(--plum)}
+.gt .na{display:block;height:28px;border-radius:6px;background:repeating-linear-gradient(135deg,transparent 0 5px,#1a1420 5px 7px)}
+.gt tr.pmr td:not(.lab){text-align:center;font:800 16px/30px "Barlow Condensed"}
+.gtool{display:flex;gap:6px;align-items:center;margin:0 0 6px}.gtool .hint{margin:0;flex:1;font-size:12.5px;order:0!important}
+.minus{border:1px solid var(--line);background:transparent;border-radius:8px;min-height:34px;width:100%;padding:0;font-weight:700}
+.minus[aria-pressed=true]{background:var(--loss);border-color:var(--loss);color:#1b1410}
+body.minusmode .gb{box-shadow:inset 0 0 0 2px var(--loss)}
 .hint{color:var(--muted);font-size:14px;margin:6px 0 0}
 dialog{background:var(--card);color:var(--cream);border:1px solid var(--line);border-radius:12px;max-width:min(560px,94vw);width:100%}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -86,7 +107,7 @@ textarea{width:100%;min-height:220px;background:#15101a;color:var(--cream);borde
     <div class="side"><b id="oppLabel">Them</b><div class="score" id="them">0</div><button class="btn loss" id="theyScored">They scored</button></div>
   </div>
   <div class="bar">
-    <button class="toggle" id="onlyOn" aria-pressed="false">On field only</button>
+    <button class="toggle" id="onlyOn" aria-pressed="false">Grid view</button>
     <button class="toggle" id="luTog" aria-pressed="true" title="Show or hide the quick lineup">👟 <span id="luCount">0</span></button>
     <span class="grow"></span>
     <button class="btn ghost" id="undo">↶ Undo</button>
@@ -101,7 +122,7 @@ textarea{width:100%;min-height:220px;background:#15101a;color:var(--cream);borde
     <input id="date" type="date" aria-label="Game date">
     <input id="opp" type="text" placeholder="Opponent" aria-label="Opponent">
   </div>
-  <p class="hint">Use the name strip under the score to put players on and take them off in one tap (🧤 = in goal), or tap a player's <b>On field</b> when they go on and off. A goal gives every Beer Street player on the field a +, and "They scored" gives them a −, plus a GA to whoever is on in goal. Tap ↶ Undo to take back the last tap. Everything is saved on this phone as you go.</p>
+  <p class="hint"><b>Grid view</b> puts everyone on the field side by side: tap a box to add 1, or tap −1 first to take one off. Use the name strip under the score to put players on and take them off in one tap (🧤 = in goal), or tap a player's <b>On field</b> when they go on and off. A goal gives every Beer Street player on the field a +, and "They scored" gives them a −, plus a GA to whoever is on in goal. Tap ↶ Undo to take back the last tap. Everything is saved on this phone as you go.</p>
   <div id="groups"></div>
   <p style="margin-top:28px"><button class="btn ghost" id="reset">Start a new game</button></p>
 </main>
@@ -158,6 +179,8 @@ function render(){
   document.getElementById("luStrip").innerHTML=lu.map(p=>`<button class="lu ${p.g==="keeper"?"k":p.g==="guest"?"gst":""}" data-on="${p.id}" aria-pressed="${p.on}">${p.g==="keeper"?"🧤 ":""}${esc(first(p))}</button>`).join("")+`<button class="lu more" id="luMore">${S.luGuests?"− guests":"+ guests"}</button><button class="lu more" id="luClear" title="Take everyone off">Clear</button>`;
   document.getElementById("lineup").hidden=!!S.luHide;document.getElementById("luTog").setAttribute("aria-pressed",!S.luHide);
   document.getElementById("luCount").textContent=onField().length+inGoal().length;
+  document.body.classList.toggle("grid",!!S.onlyOn);document.body.classList.toggle("minusmode",!!S.minus);
+  if(S.onlyOn){document.getElementById("groups").innerHTML=grid();return}
   const show=p=>!S.onlyOn||p.on;
   const grp=(t,g)=>{const ps=S.players.filter(p=>p.g===g&&show(p));return ps.length?`<h2>${t}</h2><div class="cards">${ps.map(card).join("")}</div>`:""};
   /* frequent guests live in their own fold at the bottom; anyone from it who is on the field stays visible */
@@ -165,7 +188,22 @@ function render(){
   const guests=gs.length?`<button class="fold" id="guestFold" aria-expanded="${!!S.guestsOpen}"><span>Frequent guests</span><small>${S.guestsOpen?"Hide":"Show"} Brad, Ciaran, Nathan &amp; guests</small></button>${gShow.length?`<div class="cards">${gShow.map(card).join("")}</div>`:""}`:"";
   const html=grp("Field players","field")+grp("Keepers","keeper")+guests;
   document.getElementById("groups").innerHTML=html||`<p class="hint">Nobody is on the field. Turn off "On field only" to pick who's playing.</p>`}
+function grid(){
+  const ps=[...onField(),...inGoal()];
+  if(!ps.length)return `<p class="hint">Nobody is on the field yet. Tap names in the lineup above to put players on.</p>`;
+  const short=p=>p.g==="guest"&&p.name==="Guest"?"Guest "+(+p.id.slice(1)-2):p.name.replace(/\s+\S\.?$/,"");
+  const rows=FSTATS.filter(([k])=>k!=="plus"&&k!=="minus");
+  const cell=(p,k,l)=>{const x=v(p,k);return `<td><button class="gb ${x?"":"z"}" data-g="${p.id}|${k}" aria-label="${esc(l)} for ${esc(p.name)}: ${x}">${x}</button></td>`};
+  const na=`<td><span class="na"></span></td>`;
+  const keeperOn=inGoal().length>0;
+  const head=`<tr><td class="lab"><button class="minus" id="minusBtn" aria-pressed="${!!S.minus}" title="Tap, then tap a box to take 1 off">−1</button></td>${ps.map(p=>{const pm=v(p,"plus")-v(p,"minus");return `<th class="${p.g==="keeper"?"k":""}" title="${esc(p.name)}">${p.g==="keeper"?"🧤":""}${esc(short(p))}${p.g==="keeper"?"":`<small>±<span class="${pm>0?"up":pm<0?"dn":""}">${pm>0?"+":""}${pm}</span></small>`}</th>`}).join("")}</tr>`;
+  const body=rows.map(([k,l,sh])=>`<tr class="${k}"><td class="lab">${esc(sh||l)}</td>${ps.map(p=>p.g==="keeper"?na:cell(p,k,l)).join("")}</tr>`).join("")
+    +(keeperOn?KSTATS.map(([k,l])=>`<tr class="${k}"><td class="lab">${esc(l)}</td>${ps.map(p=>p.g==="keeper"?cell(p,k,l):na).join("")}</tr>`).join(""):"");
+  return `<div class="gwrap"><table class="gt" style="--n:${ps.length}"><tbody>${head}${body}</tbody></table></div>`}
 document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-g]");if(g){const [id,k]=g.dataset.g.split("|");const n=S.minus?-1:1;if(S.minus){S.minus=false}bump(id,k,n);if(n<0)render();
+    const again=document.querySelector(`[data-g="${id}|${k}"]`);if(again){again.classList.add("hit");setTimeout(()=>again.classList.remove("hit"),180)}return}
+  if(e.target.closest("#minusBtn")){S.minus=!S.minus;save();render();return}
   const b=e.target.closest("[data-b]");if(b){const [id,k,n]=b.dataset.b.split("|");bump(id,k,+n);return}
   const o=e.target.closest("[data-on]");if(o){const p=P(o.dataset.on);act([{t:"on",id:p.id,to:!p.on}],"");return}
 });
