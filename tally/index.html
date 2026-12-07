@@ -139,7 +139,7 @@ const FIELD=[["Becca T.",12,"MF"],["Ben M.",8,"DF"],["Connor B.",2,"DF"],["Dave 
 const GUESTS=[["Brad S."],["Ciaran W."],["Nathan J."],["Guest"],["Guest"]];
 const KEEPERS=[["Dave K.",4],["James C.",69],["Mia R.",7],["Other"]];
 const FSTATS=[["goals","Goals"],["assists","Assists"],["shots","Shots"],["takeaways","Takeaways","Takes"],["giveaways","Giveaways","Gives"],["blocks","Blocks"],["fouls","Fouls"],["yellow","Yellow"],["red","Red"],["plus","+"],["minus","−"]];
-const KSTATS=[["saves","Saves"],["ga","GA"]];
+const KSTATS=[["saves","Saves"],["ga","GA"],["goals","Goals"],["assists","Assists"]];
 const KEY="bsfc-tally-v1";
 const blank=()=>({date:new Date().toLocaleDateString("en-CA"),opp:"",other:0,them:0,onlyOn:false,log:[],
   players:[...FIELD.map((p,i)=>({id:"f"+i,g:"field",name:p[0],num:p[1],on:false,played:false,s:{}})),
@@ -150,7 +150,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const P=id=>S.players.find(p=>p.id===id);
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const v=(p,k)=>p.s[k]||0;
-const ourScore=()=>S.other+S.players.filter(p=>p.g!=="keeper").reduce((a,p)=>a+v(p,"goals"),0);
+const ourScore=()=>S.other+S.players.reduce((a,p)=>a+v(p,"goals"),0);
 const toastEl=document.getElementById("toast");let tt;
 const toast=m=>{toastEl.textContent=m;toastEl.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove("show"),1600)};
 /* every change is a list of deltas so Undo can reverse it exactly */
@@ -236,7 +236,7 @@ function summary(){const pad=(t,n)=>String(t).padEnd(n),L=[];
   f.forEach(p=>L.push([p.name,...["goals","assists","shots","plus","minus","takeaways","giveaways","blocks","fouls","yellow","red"].map(k=>v(p,k))].join(" | ")));
   if(S.other)L.push(`Other goals (no scorer): ${S.other}`);
   const k=S.players.filter(p=>p.g==="keeper"&&used(p));
-  L.push("","KEEPERS: Player | Saves | GA");k.forEach(p=>L.push([p.name,v(p,"saves"),v(p,"ga")].join(" | ")));
+  L.push("","KEEPERS: Player | Saves | GA | Goals | Assists");k.forEach(p=>L.push([p.name,v(p,"saves"),v(p,"ga"),v(p,"goals"),v(p,"assists")].join(" | ")));
   return L.join("\n")}
 document.getElementById("done").onclick=()=>{const t=summary();
   openDlg("Full time",`<p class="hint" style="margin-top:0">Copy this and paste it to Claude to update the site.</p><textarea readonly id="sumTxt">${esc(t)}</textarea>

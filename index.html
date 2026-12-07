@@ -1609,7 +1609,7 @@ function seasonPlayers(s){
   const m={}, ros=Object.fromEntries((DATA.roster||[]).map(p=>[p.name,p]));
   Object.values(s.gameStats||{}).forEach(g=>(g||[]).forEach(p=>{
     const r=m[p.name]||(m[p.name]={num:(ros[p.name]||{}).num,name:p.name,pos:(ros[p.name]||{}).pos||"",apps:0,goals:0,assists:0,shots:0,plusMinus:0,takeaways:0,giveaways:0,blocks:0,fouls:0,saves:0,goalsAgainst:0,yellow:0,red:0});
-    r.apps++; if(p.saves!=null||p.goalsAgainst!=null||p.gk){r.gkApps=(r.gkApps||0)+1; if(!(p.goalsAgainst||0)) r.cleanSheets=(r.cleanSheets||0)+1;}
+    r.apps++; if(p.saves!=null||p.goalsAgainst!=null||p.gk){r.gkApps=(r.gkApps||0)+1; if(!(p.goalsAgainst||0)) r.cleanSheets=(r.cleanSheets||0)+1; r.gkGoals=(r.gkGoals||0)+(p.goals||0); r.gkAssists=(r.gkAssists||0)+(p.assists||0);}
     ["goals","assists","shots","plusMinus","takeaways","giveaways","blocks","fouls","saves","goalsAgainst","yellow","red"].forEach(k=>r[k]+=(p[k]||0));
   }));
   return Object.values(m);
@@ -1618,7 +1618,7 @@ function aggregatePlayers(list){
   const m={};
   list.forEach(s=>seasonPlayers(s).forEach(p=>{
     const r=m[p.name]||(m[p.name]={num:p.num,name:p.name,pos:p.pos,apps:0,gkApps:0,cleanSheets:0,goals:0,assists:0,shots:0,plusMinus:0,takeaways:0,giveaways:0,blocks:0,fouls:0,saves:0,goalsAgainst:0,yellow:0,red:0,seasons:0});
-    ["apps","gkApps","cleanSheets","goals","assists","shots","plusMinus","takeaways","giveaways","blocks","fouls","saves","goalsAgainst","yellow","red"].forEach(k=>r[k]+=(p[k]||0)); r.seasons++;
+    ["apps","gkApps","cleanSheets","gkGoals","gkAssists","goals","assists","shots","plusMinus","takeaways","giveaways","blocks","fouls","saves","goalsAgainst","yellow","red"].forEach(k=>r[k]=(r[k]||0)+(p[k]||0)); r.seasons++;
   }));
   return Object.values(m);
 }
@@ -1670,11 +1670,11 @@ function fifaRating(p,gk){
 }
 const ratingBadge=r=>r==null?`<td class="zero">–</td>`:`<td><span class="fifa ${r>=75?"gold":r>=65?"silver":"bronze"}">${r}</span></td>`;
 const OUT_COLS=[["apps","Apps"],["goals","Goals"],["assists","Assists"],["ga","G+A"],["shots","Shots"],["plusMinus","+/-"],["takeaways","Takeaways"],["giveaways","Giveaways"],["blocks","Blocks"],["fouls","Fouls"],["cards","Cards"],["rating","Rating"]];
-const GK_COLS=[["gkApps","Apps in Goal"],["saves","Saves"],["goalsAgainst","GA"],["savePct","Save %"],["cleanSheets","Clean Sheets"],["rating","Rating"]];
+const GK_COLS=[["gkApps","Apps in Goal"],["saves","Saves"],["goalsAgainst","GA"],["savePct","Save %"],["cleanSheets","Clean Sheets"],["gkGoals","Goals"],["gkAssists","Assists"],["rating","Rating"]];
 function playerTable(players,tableId,showSeasons,kind){
   const gk=kind==="gk", st=sortState[tableId]||(sortState[tableId]={key:gk?"saves":"goals",asc:false});
   const cols=[["name","Player"],["pos","Pos"]].concat(showSeasons&&!gk?[["seasons","Szns"]]:[]).concat(gk?GK_COLS:OUT_COLS);
-  const rows=players.filter(gk?isGK:isOut).map(p=>({...p,pos:posOf(p),apps:p.apps||0,goals:p.goals||0,assists:p.assists||0,plusMinus:p.plusMinus||0,shots:p.shots||0,takeaways:p.takeaways||0,giveaways:p.giveaways||0,blocks:p.blocks||0,fouls:p.fouls||0,saves:p.saves||0,goalsAgainst:p.goalsAgainst||0,gkApps:p.gkApps||0,cleanSheets:p.cleanSheets||0,yellow:p.yellow||0,red:p.red||0,cards:(p.yellow||0)+(p.red||0)*2,ga:(p.goals||0)+(p.assists||0),
+  const rows=players.filter(gk?isGK:isOut).map(p=>({...p,pos:posOf(p),apps:p.apps||0,goals:p.goals||0,assists:p.assists||0,plusMinus:p.plusMinus||0,shots:p.shots||0,takeaways:p.takeaways||0,giveaways:p.giveaways||0,blocks:p.blocks||0,fouls:p.fouls||0,saves:p.saves||0,goalsAgainst:p.goalsAgainst||0,gkApps:p.gkApps||0,cleanSheets:p.cleanSheets||0,gkGoals:p.gkGoals||0,gkAssists:p.gkAssists||0,yellow:p.yellow||0,red:p.red||0,cards:(p.yellow||0)+(p.red||0)*2,ga:(p.goals||0)+(p.assists||0),
     savePct:((p.saves||0)+(p.goalsAgainst||0))?(p.saves||0)/((p.saves||0)+(p.goalsAgainst||0)):null,rating:fifaRating(p,gk)})).sort((a,b)=>{
     if((st.key==="savePct"||st.key==="rating")&&(a[st.key]==null)!==(b[st.key]==null)) return a[st.key]==null?1:-1;
     const x=st.key==="num"?(a.num??999):(a[st.key]??0), y=st.key==="num"?(b.num??999):(b[st.key]??0); const c=typeof x==="string"?x.localeCompare(y):x-y;
@@ -1683,7 +1683,7 @@ function playerTable(players,tableId,showSeasons,kind){
   const head=cols.map(([k,l])=>`<th class="sortable ${k==="name"||k==="pos"?"l":""} ${st.key===k?"sorted"+(st.asc?" asc":""):""}" data-sort="${k}" data-table="${tableId}" tabindex="0" aria-sort="${st.key===k?(st.asc?"ascending":"descending"):"none"}">${l}</th>`).join("");
   const z=v=>`<td class="${v===0?"zero":""}">${v}</td>`;
   const cells=p=>gk
-    ? `${z(p.gkApps)}${z(p.saves)}${z(p.goalsAgainst)}<td class="${p.savePct==null?"zero":""}">${p.savePct==null?"–":(p.savePct*100).toFixed(1)+"%"}</td>${z(p.cleanSheets)}${ratingBadge(p.rating)}`
+    ? `${z(p.gkApps)}${z(p.saves)}${z(p.goalsAgainst)}<td class="${p.savePct==null?"zero":""}">${p.savePct==null?"–":(p.savePct*100).toFixed(1)+"%"}</td>${z(p.cleanSheets)}${z(p.gkGoals)}${z(p.gkAssists)}${ratingBadge(p.rating)}`
     : `${showSeasons?z(p.seasons):""}${z(p.apps)}${z(p.goals)}${z(p.assists)}<td class="pts">${p.ga}</td>${z(p.shots)}
     <td class="${p.plusMinus===0?"zero":""}" style="${p.plusMinus>0?"color:var(--win)":p.plusMinus<0?"color:var(--loss)":""}">${p.plusMinus>0?"+":""}${p.plusMinus}</td>${z(p.takeaways)}${z(p.giveaways)}${z(p.blocks)}${z(p.fouls)}
     <td>${p.yellow||p.red?`<span class="cards">${p.yellow?`<i class="yc"></i>${p.yellow}`:""}${p.red?`<i class="rc"></i>${p.red}`:""}</span>`:`<span class="zero" style="color:var(--zero)">0</span>`}</td>${ratingBadge(p.rating)}`;
@@ -2013,13 +2013,13 @@ function renderMatch(id){
   const wo=n=>(DATA.womanOfMatch||[]).includes(n);
   const gs=statsFor(s,m)||[];
   const scorers=gs.filter(p=>p.goals).sort((a,b)=>b.goals-a.goals).map(p=>`${plink(p.name)}${p.goals>1?` ×${p.goals}`:""}`);
-  const field=gs.filter(p=>!(p.saves!=null||p.goalsAgainst!=null)||(p.goals||p.assists||p.shots||p.takeaways)), keep=gs.filter(p=>p.saves!=null||p.goalsAgainst!=null);
+  const field=gs.filter(p=>!(p.saves!=null||p.goalsAgainst!=null)||(p.shots||p.takeaways||p.plusMinus)), keep=gs.filter(p=>p.saves!=null||p.goalsAgainst!=null);
   const z=x=>`<td class="${x?"":"zero"}">${x||0}</td>`;
   const pm=x=>{x=x||0;return `<td class="${x?"":"zero"}" style="${x>0?"color:var(--win)":x<0?"color:var(--loss)":""}">${x>0?"+":""}${x}</td>`};
   const statsHtml=gs.length?`<div class="card flush"><h3>Player stats</h3><div class="tbl-wrap"><table><thead><tr><th class="l">Player</th><th>G</th><th>A</th><th>Sh</th><th>+/-</th><th>TA</th><th>GV</th><th>Blk</th><th>F</th><th>Cards</th></tr></thead><tbody>
       ${field.map(p=>`<tr><td class="l team">${plink(p.name)}</td>${z(p.goals)}${z(p.assists)}${z(p.shots)}${pm(p.plusMinus)}${z(p.takeaways)}${z(p.giveaways)}${z(p.blocks)}${z(p.fouls)}<td>${(p.yellow||p.red)?`<span class="cards">${p.yellow?`<i class="yc"></i>${p.yellow}`:""}${p.red?`<i class="rc"></i>${p.red}`:""}</span>`:`<span class="zero" style="color:var(--zero)">0</span>`}</td></tr>`).join("")}
-    </tbody></table></div>${keep.length?`<div class="tbl-wrap"><table><thead><tr><th class="l">In goal</th><th>Saves</th><th>GA</th><th>Save %</th></tr></thead><tbody>
-      ${keep.map(p=>{const f=(p.saves||0)+(p.goalsAgainst||0);return `<tr><td class="l team">${plink(p.name)}</td>${z(p.saves)}${z(p.goalsAgainst)}<td>${f?((p.saves||0)/f*100).toFixed(1)+"%":"–"}</td></tr>`}).join("")}</tbody></table></div>`:""}</div>`
+    </tbody></table></div>${keep.length?`<div class="tbl-wrap"><table><thead><tr><th class="l">In goal</th><th>Saves</th><th>GA</th><th>Save %</th><th>G</th><th>A</th></tr></thead><tbody>
+      ${keep.map(p=>{const f=(p.saves||0)+(p.goalsAgainst||0);return `<tr><td class="l team">${plink(p.name)}</td>${z(p.saves)}${z(p.goalsAgainst)}<td>${f?((p.saves||0)/f*100).toFixed(1)+"%":"–"}</td>${z(p.goals)}${z(p.assists)}</tr>`}).join("")}</tbody></table></div>`:""}</div>`
     :played?`<p class="pp-nostats">No player stats for this game${DATA.statsStart?` · player stats start ${esc(DATA.statsStart)}`:""}.</p>`:"";
   // head to head going into / including this game
   const meets=games.filter(x=>sameTeam(oppOfGame(x.m),opp)&&view(x.m).played);
