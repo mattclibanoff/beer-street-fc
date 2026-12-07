@@ -33,9 +33,9 @@ header{position:sticky;top:0;z-index:5;background:repeating-linear-gradient(90de
 .btn.ghost{background:transparent;border:1px solid var(--line)}
 .btn.loss{background:#7d3a34}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .bar .grow{flex:1}
-.toggle{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--cream);background:rgba(18,13,24,.85);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--cream);background:rgba(18,13,24,.85);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
 .toggle[aria-pressed=true]{background:var(--cream);color:#120d18;font-weight:600}
 main{padding:14px max(3vw,10px) 120px;max-width:980px;margin:0 auto}
 h2{font:800 22px/1.1 "Barlow Condensed";font-style:italic;text-transform:uppercase;margin:22px 0 10px;display:flex;align-items:center;gap:10px}
@@ -61,6 +61,14 @@ h2::after{content:"";flex:1;height:2px;background:var(--line)}
 .pm{font:800 15px/1 "Barlow Condensed";color:var(--muted);margin-left:auto;white-space:nowrap}
 .pm .up{color:var(--win)}.pm .dn{color:var(--loss)}
 .fold{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;width:100%;margin:28px 0 10px;padding:12px 14px;background:transparent;border:1px dashed var(--line);border-radius:10px;text-align:left}.fold span{font:800 22px/1.1 "Barlow Condensed";font-style:italic;text-transform:uppercase}.fold small{color:var(--muted);font-size:14px}.fold[aria-expanded=true]{border-style:solid}
+.lineup{display:flex;align-items:flex-start;gap:6px;margin-top:8px}.lineup[hidden]{display:none}
+.lu-n{flex:none;font:800 18px/1 "Barlow Condensed";background:rgba(18,13,24,.88);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center;min-width:42px}.lu-n small{display:block;font:600 9px/1 Barlow;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.lu-n button{display:block;margin:6px auto 0;background:transparent;border:0;color:var(--muted);font:600 11px/1 Barlow;padding:2px 0;text-decoration:underline}
+.lu-strip{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.lu{border:1px solid var(--line);background:rgba(18,13,24,.9);border-radius:999px;min-height:32px;padding:0 9px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.lu[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1410}
+.lu.k{border-style:dashed}.lu.gst{color:var(--muted)}.lu.gst[aria-pressed=true]{color:#1b1410}
+.lu.more{border-style:dotted;color:var(--muted);font-weight:500}
 .hint{color:var(--muted);font-size:14px;margin:6px 0 0}
 dialog{background:var(--card);color:var(--cream);border:1px solid var(--line);border-radius:12px;max-width:min(560px,94vw);width:100%}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -68,6 +76,7 @@ textarea{width:100%;min-height:220px;background:#15101a;color:var(--cream);borde
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--cream);color:#120d18;font-weight:600;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 @media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.st{grid-template-columns:38px 1fr 38px}.st i{font-size:10px}}
+@media(max-width:440px){.bar{flex-wrap:nowrap}.bar .toggle,.bar .btn{padding:0 9px;font-size:14px;white-space:nowrap}.bar .grow{min-width:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header>
@@ -78,9 +87,13 @@ textarea{width:100%;min-height:220px;background:#15101a;color:var(--cream);borde
   </div>
   <div class="bar">
     <button class="toggle" id="onlyOn" aria-pressed="false">On field only</button>
+    <button class="toggle" id="luTog" aria-pressed="true" title="Show or hide the quick lineup">👟 <span id="luCount">0</span></button>
     <span class="grow"></span>
     <button class="btn ghost" id="undo">↶ Undo</button>
     <button class="btn gold" id="done">Full time</button>
+  </div>
+  <div class="lineup" id="lineup" aria-label="Quick lineup: tap a name to put them on or take them off">
+    <div class="lu-strip" id="luStrip"></div>
   </div>
 </header>
 <main>
@@ -88,7 +101,7 @@ textarea{width:100%;min-height:220px;background:#15101a;color:var(--cream);borde
     <input id="date" type="date" aria-label="Game date">
     <input id="opp" type="text" placeholder="Opponent" aria-label="Opponent">
   </div>
-  <p class="hint">Tap a player's <b>On field</b> when they go on and off. A goal gives every Beer Street player on the field a +, and "They scored" gives them a −, plus a GA to whoever is on in goal. Tap ↶ Undo to take back the last tap. Everything is saved on this phone as you go.</p>
+  <p class="hint">Use the name strip under the score to put players on and take them off in one tap (🧤 = in goal), or tap a player's <b>On field</b> when they go on and off. A goal gives every Beer Street player on the field a +, and "They scored" gives them a −, plus a GA to whoever is on in goal. Tap ↶ Undo to take back the last tap. Everything is saved on this phone as you go.</p>
   <div id="groups"></div>
   <p style="margin-top:28px"><button class="btn ghost" id="reset">Start a new game</button></p>
 </main>
@@ -140,6 +153,11 @@ function render(){
   document.getElementById("date").value=S.date||"";document.getElementById("opp").value=S.opp||"";
   const ob=document.getElementById("onlyOn");ob.setAttribute("aria-pressed",S.onlyOn);
   document.getElementById("undo").disabled=!S.log.length;document.getElementById("undo").style.opacity=S.log.length?1:.4;
+  const first=p=>p.g==="guest"&&p.name==="Guest"?"Guest "+(+p.id.slice(1)-2):p.name.replace(/\s+\S\.?$/,"");
+  const lu=[...S.players.filter(p=>p.g==="field"),...S.players.filter(p=>p.g==="keeper"),...S.players.filter(p=>p.g==="guest"&&(S.luGuests||p.on))];
+  document.getElementById("luStrip").innerHTML=lu.map(p=>`<button class="lu ${p.g==="keeper"?"k":p.g==="guest"?"gst":""}" data-on="${p.id}" aria-pressed="${p.on}">${p.g==="keeper"?"🧤 ":""}${esc(first(p))}</button>`).join("")+`<button class="lu more" id="luMore">${S.luGuests?"− guests":"+ guests"}</button><button class="lu more" id="luClear" title="Take everyone off">Clear</button>`;
+  document.getElementById("lineup").hidden=!!S.luHide;document.getElementById("luTog").setAttribute("aria-pressed",!S.luHide);
+  document.getElementById("luCount").textContent=onField().length+inGoal().length;
   const show=p=>!S.onlyOn||p.on;
   const grp=(t,g)=>{const ps=S.players.filter(p=>p.g===g&&show(p));return ps.length?`<h2>${t}</h2><div class="cards">${ps.map(card).join("")}</div>`:""};
   /* frequent guests live in their own fold at the bottom; anyone from it who is on the field stays visible */
@@ -158,6 +176,9 @@ document.getElementById("theyScored").onclick=()=>{const d=[{t:"team",k:"them",n
 document.getElementById("og").onclick=()=>{const d=[{t:"team",k:"other",n:1}];onField().forEach(q=>d.push({t:"stat",id:q.id,k:"plus",n:1}));act(d,"Goal (no scorer) + for those on field")};
 document.getElementById("undo").onclick=()=>{const l=S.log.pop();if(!l)return;apply(l.d,-1);save();render();toast("Undone")};
 document.addEventListener("click",e=>{if(e.target.closest("#guestFold")){S.guestsOpen=!S.guestsOpen;save();render()}});
+document.getElementById("luTog").onclick=()=>{S.luHide=!S.luHide;save();render()};
+document.addEventListener("click",e=>{if(e.target.closest("#luMore")){S.luGuests=!S.luGuests;save();render()}});
+document.addEventListener("click",e=>{if(!e.target.closest("#luClear"))return;const d=S.players.filter(p=>p.on).map(p=>({t:"on",id:p.id,to:false}));if(d.length)act(d,"Everyone off · ↶ Undo to bring them back")});
 document.getElementById("onlyOn").onclick=()=>{S.onlyOn=!S.onlyOn;save();render()};
 document.getElementById("date").onchange=e=>{S.date=e.target.value;save()};
 document.getElementById("opp").oninput=e=>{S.opp=e.target.value;save();document.getElementById("oppLabel").textContent=S.opp||"Them"};

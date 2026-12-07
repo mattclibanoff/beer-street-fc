@@ -1531,12 +1531,15 @@ function renderKicks(){
     <div class="kx-pane" data-kxp="fx" hidden><ul class="kx-fx">${ms.map(m=>{const r=m.hs!=null?res(m):null;return `<li class="${m===nx?"nx":""}"><span class="kx-d">${fmtDate(m.date,{month:"short",day:"numeric"})}</span><span class="kx-o">${m.stage?esc(m.label||m.stage):(home(m)?"vs ":"@ ")+esc(opp(m))}</span><span class="kx-r ${r?r.r:""}">${r?`${r.r} ${r.f}–${r.a}`:esc(m.time||"")}</span></li>`}).join("")}</ul></div>
     <div class="kx-pane" data-kxp="tb" hidden><table class="kx-tb"><thead><tr><th>#</th><th class="l">Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.team===K.name?"us":""}"><td>${i+1}</td><td class="l">${esc(r.team)}</td><td>${r.gp}</td><td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td></tr>`).join("")}</tbody></table></div>
     <details class="cal kx-cal"><summary>📆 Add all games to calendar</summary><div class="cal-pop">
-      <a href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent("https://beerstreetfc.com/api/kicks-calendar")}" target="_blank" rel="noopener">Google Calendar</a>
+      <a href="https://calendar.google.com/calendar/render?cid=webcal://beerstreetfc.com/api/kicks-calendar" target="_blank" rel="noopener">Google Calendar</a>
       <a href="webcal://beerstreetfc.com/api/kicks-calendar">Apple / Outlook</a>
+      <a href="#" data-kxcopy>📋 Copy calendar link</a>
       <a href="https://beerstreetfc.com/api/kicks-calendar" download="ny-kicks.ics">Download .ics</a>
-      <small>Subscribes you to every game. Times and results update on their own.</small></div></details>
+      <small>Subscribes you to every game; times and results update on their own. On a phone, Google's app can't subscribe from a link: copy the link, then on a computer go to Google Calendar → Other calendars ＋ → From URL and paste it.</small></div></details>
     <div class="kx-foot">Sundays at ${esc(K.venue||"")} · <a href="${esc(K.schedule)}" target="_blank" rel="noopener">League page ↗</a></div></div>`;
 }
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-kxcopy]");if(!a)return;e.preventDefault();const u="https://beerstreetfc.com/api/kicks-calendar";
+  try{await navigator.clipboard.writeText(u);a.textContent="✓ Link copied"}catch(err){prompt("Copy this calendar link:",u)}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-kx]");if(!b)return;const c=b.closest(".kx-card");
   const open=b.getAttribute("aria-expanded")!=="true";   // tap again to fold it away
   c.querySelectorAll("[data-kx]").forEach(x=>x.setAttribute("aria-expanded",x===b&&open?"true":"false"));c.querySelectorAll("[data-kxp]").forEach(p=>p.hidden=!(open&&p.dataset.kxp===b.dataset.kx))});
