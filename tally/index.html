@@ -78,6 +78,8 @@ body.grid .lu{min-height:28px;font-size:12.5px;padding:0 8px}
 .gt th{font:800 14px/1.05 "Barlow Condensed";font-style:italic;text-align:center;padding:3px 1px 4px;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gt th small{display:block;font:800 13px/1 "Barlow Condensed";font-style:normal;color:var(--muted);margin-top:2px}.gt th small .up{color:var(--win)}.gt th small .dn{color:var(--loss)}
 .gt th.k{color:var(--gold)}
+.gt tr.plus td.lab,.gt tr.minus td.lab{font:800 18px/1 "Barlow Condensed";color:var(--cream)}
+.gt tr.plus td.lab{color:var(--win)}.gt tr.minus td.lab{color:var(--loss)}
 .gt td.lab{width:46px;font:600 11px/1 Barlow;color:var(--muted);text-align:right;padding-right:3px;white-space:nowrap}
 .gt td{padding:0}
 .gb{display:block;width:100%;height:28px;border:0;border-radius:6px;background:#2a2030;font:800 18px/1 "Barlow Condensed"}
@@ -192,7 +194,7 @@ function grid(){
   const ps=[...onField(),...inGoal()];
   if(!ps.length)return `<p class="hint">Nobody is on the field yet. Tap names in the lineup above to put players on.</p>`;
   const short=p=>p.g==="guest"&&p.name==="Guest"?"Guest "+(+p.id.slice(1)-2):p.name.replace(/\s+\S\.?$/,"");
-  const rows=FSTATS.filter(([k])=>k!=="plus"&&k!=="minus");
+  const rows=FSTATS.map(r=>r[0]==="plus"?["plus","+ (on for our goal)","+"]:r[0]==="minus"?["minus","− (on for their goal)","−"]:r);
   const cell=(p,k,l)=>{const x=v(p,k);return `<td><button class="gb ${x?"":"z"}" data-g="${p.id}|${k}" aria-label="${esc(l)} for ${esc(p.name)}: ${x}">${x}</button></td>`};
   const na=`<td><span class="na"></span></td>`;
   const keeperOn=inGoal().length>0;
