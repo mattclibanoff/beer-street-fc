@@ -1373,6 +1373,17 @@ function renderCurrentStandings(){
 const FANS=[{n:"Joanna",c:"#b5473a",mood:"loyal"},{n:"Devon",c:"#3b6ea5",mood:"stats"},{n:"Roddy",c:"#6b6b2f",mood:"grump"},{n:"Liana",c:"#7a4fbf",mood:"tactics"},
   {n:"Peter",c:"#2f7a5a",mood:"pub"},{n:"Andy",c:"#8a5a2b",mood:"short"},{n:"Grace",c:"#c0517a",mood:"kind"},
   {n:"Jaime",c:"#d1772a",mood:"hype"},{n:"Anthony",c:"#4a5a7a",mood:"superstition"}];
+/* the BCMT line: Becca, Connor, Matt and Tucker. The commentary only calls it that when all four played (and nobody has opted out) */
+const BCMT=["Becca T.","Connor B.","Matt C.","Tucker T."];
+function bcmtLine(gs,s){
+  const out=new Set((DATA.tabloid||{}).optOut||[]);if(BCMT.some(n=>out.has(n)))return null;
+  const sum=(rs,k)=>rs.reduce((a,p)=>a+(p[k]||0),0),pack=rs=>rs&&rs.length===4?{g:sum(rs,"goals"),a:sum(rs,"assists"),pm:sum(rs,"plusMinus"),ta:sum(rs,"takeaways"),sh:sum(rs,"shots"),
+    top:rs.slice().sort((x,y)=>((y.goals||0)*2+(y.assists||0))-((x.goals||0)*2+(x.assists||0)))[0]}:null;
+  const game=gs?pack(BCMT.map(n=>gs.find(p=>p.name===n)).filter(Boolean)):null;
+  const sp=s?seasonPlayers(s):[],season=pack(BCMT.map(n=>sp.find(p=>p.name===n&&(p.apps||0)>0)).filter(Boolean));
+  return game||season?{game,season}:null;
+}
+const pmTxt=x=>(x>0?"+":"")+x;
 function fanFacts(s){
   const out=new Set((DATA.tabloid||{}).optOut||[]),played=ourMatches(s).filter(m=>!m.bye&&m.hs!=null);
   const last=played[played.length-1],lv=last&&view(last),tb=standings(s),pos=tb.findIndex(r=>r.team===US)+1,me=tb[pos-1]||{},top=tb[0]||{};
@@ -1387,6 +1398,7 @@ function fanFacts(s){
     big:big&&{opp:oppOfGame(big.m),f:big.v.f,a:big.v.a},gf:played.reduce((a,m)=>a+view(m).f,0),ga:played.reduce((a,m)=>a+view(m).a,0),games:played.length,
     next:DATA.nextSeason&&DATA.nextSeason.name||"Winter 2027",
     pl:n=>out.has(n)?false:(st.find(p=>p.name===n)||null),
+    bcmt:bcmtLine(st,s)||((DATA.roster||[]).filter(r=>BCMT.includes(r.name)&&!/Retired|Alternate/.test(r.pos||"")).length===4&&!BCMT.some(n=>out.has(n))?{game:null,season:null}:null),
     nerd:(()=>{   // everything Devon needs
       const vs=played.map(m=>view(m)),n=vs.length||1,W=vs.filter(v=>v.r==="W").length,D=vs.filter(v=>v.r==="D").length,Lo=vs.filter(v=>v.r==="L").length;
       const gfs=vs.map(v=>v.f),gas=vs.map(v=>v.a),mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
@@ -1495,6 +1507,24 @@ function fanLines(F){
     kind:[W?`So happy for everyone, you deserved that against ${O}! 🥰`:L?`Heads up everyone, you gave everything against ${O}. Proud of you ❤️`:`Lovely team effort, well played all!`,
       F.mm?`Shout out to ${esc(F.mm)} for Player of the Match! So deserved.`:`Shout out to everyone who turned up and ran their hearts out.`,
       `Remember to stretch and hydrate everyone! 💧`]};
+  // the BCMT line (Becca, Connor, Matt, Tucker) gets its own chatter in most fans' feeds
+  const B=F.bcmt;if(B){const g=B.game,S=B.season,top=x=>esc(x.top.name.split(" ")[0]);
+    const add=(k,...t)=>{if(lines[k])lines[k].push(...t.filter(Boolean))};
+    add("stats",g?`BCMT line, last game: ${g.g}G ${g.a}A, ${pmTxt(g.pm)} combined on the plus/minus, ${g.sh} shots. As a unit they're carrying the xG model. 📊`:"",
+      S?`Season to date the BCMT line has ${S.g} goals and ${S.a} assists between them (${pmTxt(S.pm)}). I've given them their own tab in the spreadsheet.`:`Once the stats start flowing I'm tracking the BCMT line as its own unit: combined G, A and plus/minus. The spreadsheet tab is ready. 📊`);
+    add("loyal",g&&g.pm>0?`The BCMT line was flying out there. ${pmTxt(g.pm)} between them! Becca, Connor, Matt, Tucker 💚`:`Get the BCMT line out there and let them cook 💚`);
+    add("hype",g?`BCMT line on, vibes on. ${g.g?`${g.g} goal${g.g===1?"":"s"} between them`:`No goals between them, but the link-up play`} was lovely 😅`:`Is it just me or does everything click when the BCMT line is on?`);
+    add("tactics",g?`Watch the BCMT line rotate: Connor steps in, Becca and Tucker overload the middle, Matt pins the centre-backs. ${g.ta?`${g.ta} takeaways between them.`:""} Textbook.`:`The BCMT line's rotations are the best thing in this league. I will not be taking questions.`);
+    add("pub",`First round's on the BCMT line. That's the rule now. 🍺`);
+    add("kind",`Love watching the BCMT line play together. You can tell they genuinely like each other 🥰`);
+    add("grump",g&&g.pm<0?`The BCMT line finished ${pmTxt(g.pm)}. Four letters, no defending.`:`BCMT line. In my day lines were for fishing.`);
+    add("connor",`Connor at the back of the BCMT line${g&&g.pm>0?`, ${pmTxt(g.pm)} as a unit`:""}. ${g&&g.pm<0?"Still think he's holding the other three up, honestly.":"Fine. He was fine. Happy now?"}`);
+    add("becca",`Becca is the B in BCMT and the beating heart of it! ✨ ${g&&g.a?`${g.a} assist${g.a===1?"":"s"} from that line!`:"Best line in the league!"}`);
+    add("anthony",`Matt and Connor in the BCMT line together is what I live for. ${g?`${top(g)} was the pick of the four last game.`:""}`);
+    add("joanna",`The BCMT line! Matt, Tucker, Becca and Connor all out together, that's my favourite thing to watch.`);
+    add("roddy",`Matt and Tucker in the BCMT line again 😍 ${g&&g.g?`${g.g} goal${g.g===1?"":"s"} from those four!`:"Chemistry you can't coach."}`);
+    add("liana",`BCMT line = Matt FW + Tucker MF + Becca MF + Connor DF. ${g?`${pmTxt(g.pm)} combined.`:"Perfectly balanced."} Ideal.`);
+  }
   return lines;
 }
 function fanZone(s){
@@ -2169,6 +2199,11 @@ function punditPanel(m,v,opp,s,gs,motm){
       fo?`${first(fo.name)} gave away ${pl(fo.fouls,"foul")}. The fines committee will be busy.`:wasteful?`${first(wasteful.name)} had ${wasteful.shots} shots and nothing to show for it.`:lowPM?`${first(lowPM.name)} finished ${lowPM.plusMinus}. Numbers don't lie.`:sc?`${first(sc.name)} scored ${sc.goals}. Fine. Anyone could against that defence.`:mm?`${first(mm)} got player of the match? Generous.`:"",
       // Saharah: everyone's a hero
       sc?`${first(sc.name)} with ${pl(sc.goals,"goal")}! Give them the armband.`:ta?`${first(ta.name)}'s ${ta.takeaways} takeaways were a masterclass.`:sv?`${first(sv.name)} made ${pl(sv.saves,"save")}. A wall. A beautiful wall.`:mm?`${first(mm)} was magnificent. Player of the season, calling it now.`:""];
+  const bl=bcmtLine(ps,null);if(bl&&bl.game){const g=bl.game,fb=esc(g.top.name.split(" ")[0]);
+    const BL=[`The BCMT line, Becca, Connor, Matt and Tucker, combined for ${pl(g.g,"goal")} and ${pl(g.a,"assist")}, ${pmTxt(g.pm)} between them.`,
+      g.pm<=0?`And the BCMT line finished ${pmTxt(g.pm)} as a unit. Four names, one problem.`:`Yes, the BCMT line was ${pmTxt(g.pm)}. ${fb} did the heavy lifting; the other three got a free ride.`,
+      `And the BCMT line! ${fb} was outstanding, and that line is the best in the league. I said it, I mean it.`];
+    BL.forEach((t,i)=>{if(R()<.6)PL[i]=(PL[i]?PL[i]+" ":"")+t});}
   return `<div class="card pundit-card"><h3>The Pundit Panel</h3><div class="pundits">${P.map((p,i)=>`<div class="pundit">
     <div class="pd-face pd-bottle" title="${p.n}">${PUNDIT_BOTTLE[p.i]||p.i}</div><div class="pd-body"><div class="pd-name">${p.n}</div><div class="pd-title">${p.t}</div>
     <p>“${PL[i]||esc(pk(p.L[tag]).replace("${opp}",opp))} ${ST[i]}”</p><div class="pd-score">Rating: <b>${p.sc}</b>/10</div></div></div>`).join("")}</div></div>`;
@@ -2197,7 +2232,8 @@ function fredPre(m){
   const O=m&&!m.stage?esc(view(m).opp):null;
   return m?pk([`${O?`${O}? Great people, I'm sure. `:""}We're gonna go out there, give it everything, and then hug it out at the pub. In that order.`,
       `My game plan is simple: pass to the folks in our shirts, and smile while you do it.`,`I told the team: be curious, not nervous. Then I told them to stretch. Mostly the stretching.`,
-      `I don't care about the result. Okay, I care a little. Okay, a lot. But I care about you all more.`])
+      `I don't care about the result. Okay, I care a little. Okay, a lot. But I care about you all more.`,
+      `I've got the BCMT line starting. Becca, Connor, Matt, Tucker. Sounds like a sandwich order, plays like a symphony.`])
     :pk([`Off-season, folks! Rest those legs, hydrate those hearts, and I'll see you in ${esc((DATA.nextSeason||{}).name||"Winter 2027")}.`,`Somebody asked me what the plan is for next season. Same as always: more goals, fewer goals against, and snacks.`]);
 }
 
@@ -2220,6 +2256,12 @@ function pregamePundits(m,s,paper){
       `Everyone's talking about the final. Nobody's talking about the defending. A long ${nm} awaits.`,
       `${nm} is OUR season. Same squad, more belief, and a score to settle with Cappello 🙌`];
   }
+  const sb=(DATA.roster||[]).filter(r=>BCMT.includes(r.name)&&!/Retired|Alternate/.test(r.pos||"")).length===4&&!BCMT.some(n=>out.has(n));
+  if(sb&&lines&&R()<.7){const S=(bcmtLine(null,s)||bcmtLine(null,past[0])||{}).season;
+    const BL=[S?`Watch the BCMT line. Becca, Connor, Matt and Tucker have ${S.g} goals and ${S.a} assists between them${s===current&&ourMatches(s).some(x=>!x.bye&&x.hs!=null)?" this season":" last season"}.`:`Everything runs through the BCMT line: Becca, Connor, Matt, Tucker.`,
+      `And if the BCMT line gets split up, there's no plan B. There's barely a plan A.`,
+      `The BCMT line is going to be unstoppable. Becca, Connor, Matt, Tucker. Learn the names 🙌`];
+    const i=Math.floor(R()*3);lines[i]=lines[i]+" "+BL[i];}
   const P=[{n:"Lana R.",t:"Chief pundit",c:"#7a3b3b",i:"LR"},{n:"Cait P.",t:"Tactics analyst",c:"#3b5a7a",i:"CP"},{n:"Saharah S.",t:"Pitchside reporter",c:"#6a6a2f",i:"SS"}];
   if(paper)return `<div class="np-pund"><h3>${m?"The Pundits Predict":"The Pundits Look Ahead"}</h3>
     <p class="np-fred"><b>Coach Fred Lasso:</b> “${fredPre(m)}”</p>
