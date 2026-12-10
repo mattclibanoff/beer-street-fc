@@ -420,6 +420,12 @@ td .cap::after{bottom:auto;top:calc(100% + 8px)}
 .att-mini summary{display:flex;align-items:center;gap:12px;padding:8px 14px;cursor:pointer;list-style:none;font-size:13.5px;flex-wrap:wrap}.att-mini summary::-webkit-details-marker{display:none}
 .att-t{font:800 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em}.att-n{color:var(--muted)}.att-n b{color:var(--cream);font-weight:700}.att-n b.in{color:var(--win)}.att-n b.out{color:var(--loss)}
 .att-names{flex:1;min-width:0;color:var(--cream-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.att-more{color:var(--muted);transition:transform .2s}.att-mini[open] .att-more{transform:rotate(180deg)}.att-mini[open] .att-names{display:none}
+.att-go{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 14px 10px}
+.att-go>button,.att-pw button{border:1px solid rgba(var(--cream-rgb),.35);background:transparent;color:var(--cream);border-radius:999px;padding:6px 14px;font:700 13px Barlow,sans-serif;cursor:pointer}
+.att-go>button:hover,.att-pw button:hover{border-color:var(--gold);color:var(--gold)}
+.att-pw{display:flex;gap:6px;align-items:center}.att-pw input{width:120px;padding:6px 10px;border-radius:999px;border:1px solid rgba(var(--cream-rgb),.35);background:var(--ink-2);color:var(--cream);font:600 13px Barlow,sans-serif}
+.att-pw-msg{font-size:12.5px;color:var(--loss)}.att-pw.bad{animation:attShake .3s}
+@keyframes attShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .att-list{padding:2px 14px 10px;font-size:13.5px;line-height:1.6}.att-list .att-k{font-size:12px;margin-right:4px}
 @media(max-width:560px){.att-names{flex-basis:100%;order:3}}
 .att-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;margin-bottom:12px}
@@ -1589,8 +1595,21 @@ function attCompact(g,ans,withDate){
       <span class="att-n"><b class="in">${inn.length}</b> in · <b class="out">${out.length}</b> out · <b>${none.length}</b> ?</span>
       <span class="att-names">${inn.length?inn.map(first).join(", "):"Nobody yet"}</span><span class="att-more">▾</span></summary>
     <div class="att-list"><div><span class="att-k in">In</span> ${inn.map(attName).join(", ")||"–"}</div><div><span class="att-k out">Out</span> ${out.map(attName).join(", ")||"–"}</div>
-      <div class="muted"><span class="att-k">No reply</span> ${none.map(r=>esc(r.name)).join(", ")||"–"}</div></div></details>`;
+      <div class="muted"><span class="att-k">No reply</span> ${none.map(r=>esc(r.name)).join(", ")||"–"}</div></div></details>
+    <div class="att-go"><button type="button" data-att-go>🔒 Mark yourself in or out</button></div>`;
 }
+/* the In/Out form is password-protected: the team password opens the private page (the server checks it again before saving) */
+const ATT_PW_HASH="33a1ed7280d733a856da1deb8f784f050f021aec3e8848bc566223d5d314fb04";
+async function attPwOk(pw){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===ATT_PW_HASH}catch(e){return false}}
+const attOpen=pw=>{location.hash="#in-"+pw;scrollTo(0,0)};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-att-go]");if(!b)return;
+  let saved="";try{saved=localStorage.getItem("bsfc-att-pw")||""}catch(_){}
+  if(saved){attPwOk(saved).then(ok=>{if(ok)attOpen(saved);else{try{localStorage.removeItem("bsfc-att-pw")}catch(_){}b.click()}});if(saved)return}
+  const box=b.parentElement;box.innerHTML=`<form class="att-pw"><input type="password" placeholder="Team password" aria-label="Team password" autocomplete="current-password" required><button>Go</button></form><span class="att-pw-msg" role="status"></span>`;
+  const f=box.querySelector("form"),i=f.querySelector("input"),msg=box.querySelector(".att-pw-msg");i.focus();
+  f.onsubmit=async ev=>{ev.preventDefault();const pw=i.value.trim().toUpperCase();
+    if(await attPwOk(pw)){try{localStorage.setItem("bsfc-att-pw",pw)}catch(_){}attOpen(pw)}
+    else{msg.textContent="Wrong password";f.classList.remove("bad");void f.offsetWidth;f.classList.add("bad");i.select()}}});
 async function renderAttWidget(){
   const el=document.getElementById("attWidget"), g=attGame(); if(!el||!g) return;
   const ans=await attLoad(g.date); if(!ans) return;   // no storage here (e.g. the Claude preview): keep it hidden
