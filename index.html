@@ -1533,11 +1533,80 @@ function fanLines(F){
   }
   return lines;
 }
+/* the In/Out list for the next game, once it has loaded: the fans, Fred and the pundits all react to it */
+let ATT=null;
+const andList=a=>a.length<2?(a[0]||""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const someList=(a,k=3)=>a.length>k?a.slice(0,k).join(", ")+" and the rest":andList(a);
+function attInfo(g){
+  if(!ATT||!g||ATT.date!==g.date)return null;
+  const {inn,out,none}=attLists(ATT.ans),no=new Set((DATA.tabloid||{}).optOut||[]),ok=r=>!no.has(r.name),f=r=>esc(r.name.split(" ")[0]);
+  const st=n=>inn.some(r=>r.name===n)?"in":out.some(r=>r.name===n)?"out":null;
+  return {i:inn.length,o:out.length,q:none.length,inN:inn.filter(ok).map(f),outN:out.filter(ok).map(f),qN:none.filter(ok).map(f),st,short:inn.length<6,
+    keeper:inn.some(r=>/GK/.test((DATA.roster.find(x=>x.name===r.name)||{}).pos||""))};
+}
+function attFanLines(L,A,g){
+  const O=g.stage?esc(g.label||g.stage):esc(view(g).opp),when=g.date===TODAY?"tonight":fmtDate(g.date,{weekday:"long"}),add=(k,...t)=>{if(L[k])L[k].push(...t.filter(Boolean))};
+  const inn=andList(A.inN.slice(0,4))+(A.inN.length>4?` and ${A.inN.length-4} more`:""),outs=andList(A.outN.slice(0,3)),qs=andList(A.qN.slice(0,3));
+  add("loyal",A.i?`${A.i} in for ${when} so far! ${A.short?"We need a few more, come on!":"Love to see it 💚"}`:`Nobody's marked themselves in for ${when} yet. Come on Beer Street!`,A.q?`${qs}${A.q>3?" and co":""}, hit the In/Out button please 🙏`:"");
+  add("stats",!A.i&&!A.o?`In/Out tracker for ${O}: zero replies so far. I can't model a team that doesn't exist. Please, I'm begging. 📊`:`In/Out tracker for ${O}: ${A.i} in, ${A.o} out, ${A.q} no reply. Response rate ${Math.round((A.i+A.o)/Math.max(1,A.i+A.o+A.q)*100)}%. ${A.short?"Below the 6 I'd like for proper rotation.":"Enough legs for a full rotation."} 📊`);
+  add("grump",A.o?`${outs} out? ${A.o>2?"Half the team's got better things to do, apparently.":"In my day you turned up with a broken leg."}`:"",A.q>3?`${A.q} people still haven't replied. It's one button.`:"");
+  add("tactics",A.short?`Only ${A.i} in. We'll need to sit deeper and save legs against ${O}.`:`${A.i} in means we can rotate every few minutes and run ${O} into the ground.`,A.keeper?"":`No keeper marked in yet. Somebody's getting the gloves.`);
+  add("pub",A.i?`${A.i} in for the game, which means ${A.i} in for the pub after. Those are the rules 🍺`:"");
+  add("short",A.i?`${A.i} in! 🙌`:`Get your names in!! 📝`);
+  add("hype",A.i?`${inn} in for ${when}. That'll do nicely 😅`:"",A.o?`Gutted ${outs} can't make it, but we'll manage.`:"");
+  add("superstition",!A.i?"":`${A.i} in. ${A.i===7?"Seven, lucky number. We're winning.":A.i%2?"Odd number. Not ideal. Not saying anything else.":"Even number. Good sign."}`);
+  add("kind",A.o?`Hope everyone who's out is OK! We'll miss you ${outs} ❤️`:`Thanks to everyone who's replied ${when}! 🥰`);
+  const fav=(k,n,inL,outL,qL)=>{const v=A.st(n);add(k,v==="in"?inL:v==="out"?outL:qL)};
+  fav("connor","Connor B.",`Connor's in. Here we go again.`,`Connor's out this week. Not saying I'm relieved. Not saying I'm not.`,`Connor hasn't replied yet. Classic Connor.`);
+  fav("becca","Becca T.",`BECCA'S IN!!! ✨🙌`,`No Becca this week 😭 The team will miss her SO much.`,`Becca, please say you're in!! 🙏`);
+  fav("anthony","Matt C.",`Captain Matt's in. Good. Now get Connor in too.`,`Matt's out?! Who's wearing the armband?`,`Waiting on Matt's reply. The captain should set an example.`);
+  fav("shaydah","Shaydah G.",`Shaydah's in!! 💚`,`Missing Shaydah this week 💔`,`Shaydah, are you in? 🥺`);
+  ["joanna","roddy","liana"].forEach(k=>{const fs=[["Matt C.","Matt"],["Dave K.","Dave"],["James C.","James"],["Tucker T.","Tucker"],["Gabi G.","Gabi"]].filter(([n])=>k==="joanna"||n!=="Gabi G.");
+    const i=fs.filter(([n])=>A.st(n)==="in").map(x=>x[1]),o=fs.filter(([n])=>A.st(n)==="out").map(x=>x[1]);
+    add(k,i.length?`${andList(i)} ${i.length>1?"are":"is"} in! ${k==="roddy"?"😍":k==="liana"?"Core intact.":"💚"}`:"",o.length?`${andList(o)} out ${k==="liana"?"means a reshuffle. I have a diagram.":"😢"}`:"")});
+}
+/* game day: before the result is in, every fan is talking about tonight's game */
+function gamedayLines(g,s){
+  const AT=attInfo(g),out=new Set((DATA.tabloid||{}).optOut||[]),act=n=>(DATA.roster||[]).some(r=>r.name===n&&!/Retired|Alternate/.test(r.pos||""))&&!out.has(n)&&!(AT&&AT.st(n)==="out");
+  const O=g.stage?esc(g.label||g.stage):esc(view(g).opp),vsO=g.stage?O:`vs ${O}`,T=g.time&&g.time!=="TBC"?esc(g.time):"kick-off",field=g.field?esc(g.field):"";
+  const opp=g.stage?null:view(g).opp,started=ourMatches(s).some(m=>!m.bye&&m.hs!=null),tb=standings(s),us=tb.findIndex(r=>r.team===US)+1,them=opp&&started?tb.findIndex(r=>sameTeam(r.team,opp))+1:0;
+  const h=opp?allGames().filter(x=>sameTeam(oppOfGame(x.m),opp)&&view(x.m).played):[],w=h.filter(x=>view(x.m).r==="W").length,l=h.filter(x=>view(x.m).r==="L").length,d=h.length-w-l;
+  const dz=opp?((DATA.dossiers||{})[Object.keys(DATA.dossiers||{}).find(k=>sameTeam(k,opp))]||{}):{},threat=dz.threat||0,nick=dz.nick?esc(dz.nick):"";
+  const first=n=>esc(n.split(" ")[0]),opener=!started;
+  const H2H=h.length?`We're ${w}W ${d}D ${l}L against them all-time`:`Never played them before`;
+  const L={
+    loyal:[`GAME DAY! ${vsO} at ${T}. Flag's ironed, voice is ready 💚`,`${opener?"First game of the season tonight":"Game day"}. ${O}, you'd better be ready for us. Beer Street till I die.`,`Whatever happens ${vsO} tonight, I'll be there. ${T}, don't be late, everyone.`],
+    stats:[`Pre-game numbers ${vsO}: ${H2H}${h.length?` (${Math.round(w/Math.max(1,h.length)*100)}% win rate, n=${h.length}, small sample, I know)`:". Zero data. My model is just vibes tonight"}. ${them?`They're ${ord(them)}, we're ${ord(us)}.`:""} 📊`,
+      threat?`${O} threat rating: ${threat}/5${nick?` ("${nick}")`:""}. My simulations have us ${threat>=4?"as slight underdogs. Slight!":"as favourites. Don't tell them."}`:`No scouting file on ${O}. I am deeply uncomfortable with this.`,
+      `Kick-off ${T}. I'll be logging every shot, every takeaway, every foul. The spreadsheet is open and I am ready.`],
+    grump:[`${vsO} tonight. ${T}. If we lose to ${O} I'm writing a strongly worded letter.`,threat>=4?`${O}. Course it's ${O}. They'll be up for it. We'd better be.`:`${O}? Should be straightforward. Which is exactly when we mess it up.`,`Game day and the forecast says nerves. Let's just get it done.`],
+    tactics:[`Tonight ${vsO}: keep it compact, win the second balls, and for goodness' sake use the width.`,`${O} will press early. Play through it, switch it quickly, and their legs go by the second half.`,`My game plan ${vsO}: patient first ten minutes, then turn the screw. I've drawn it on a napkin.`],
+    pub:[`Game day! ${T} ${vsO}, then straight to Beer Street. First round's on whoever scores 🍺`,`Pre-game pint? Pre-game pint. ${vsO} at ${T}.`,`Whoever gets Player of the Match tonight against ${O} is buying. That's the rule now.`],
+    short:[`GAME DAY 🙌`,`Come on Beer Street!!! ${vsO} 💚`,`${T}. Let's GO! 🔥`],
+    hype:[`Big one tonight ${vsO}. Nervous, honestly 😅 but we've got this.`,`${O} at ${T}. I've got a good feeling. Don't quote me on that.`,`Game day! If we turn up properly, we win this.`],
+    superstition:[`Lucky socks: on. Lucky scarf: on. Not saying anyone's name before kick-off ${vsO}.`,`Same seat, same pint, same route to the pitch. ${T} can't come soon enough.`,`Nobody say "easy win" before ${O}. NOBODY.`],
+    kind:[`Good luck tonight everyone! ${g.stage?O:`${O}`} at ${T}. Stretch, hydrate, have fun 💧❤️`,`Wishing everyone a great game against ${O} tonight! Look after each other out there 🥰`,`Whatever the score tonight, so proud of this team. Good luck! ✨`]};
+  const pick=(n,a)=>act(n)?a:[];
+  L.connor=pick("Connor B.",[`Connor, it's game day. Please keep it simple at the back tonight ${vsO}. Please.`,`Connor against ${O} at ${T}. Hoping for a quiet, tidy night. I'll believe it when I see it.`,`If Connor gets through tonight without a heart-in-mouth moment I'll buy him a pint. Fine, half a pint.`]);
+  L.becca=pick("Becca T.",[`BECCA GAME DAY!!! ${vsO}, she's going to run the midfield ✨🙌`,`Becca against ${O} tonight. They have NO idea what's coming 💚`,`Can't wait to watch Becca at ${T}! Best player in the league, I said what I said ✨`]);
+  L.anthony=[...(act("Matt C.")?[`Matt's leading us out ${vsO} tonight. Captain's armband, captain's performance, I'm calling it.`]:[]),...(act("Connor B.")?[`Connor at the back, Matt up top, ${O} in trouble. ${T}, let's go.`]:[]),`Game day. ${vsO}. I'll be watching Matt and Connor like a hawk.`];
+  L.joanna=[["Matt C.","Matt"],["Dave K.","Dave"],["Gabi G.","Gabi"],["James C.","James"],["Tucker T.","Tucker"]].filter(([n])=>act(n)).map(([n,f])=>`${f} ${(DATA.roster.find(r=>r.name===n)||{}).pos==="GK"?["to keep a clean sheet","to stop everything","is going to be a wall"][f.length%3]:["is going to be brilliant","to score","to boss it","is my pick tonight"][f.length%4]} ${vsO}! Love you all 💚`);
+  L.shaydah=pick("Shaydah G.",[`Shaydah game day! Go get 'em against ${O} 💚`,`Can't wait to see Shaydah out there at ${T} ✨`,`Good luck tonight Shaydah! Show ${O} how it's done 🙌`]);
+  const four=[["Matt C.","Matt","FW"],["James C.","James","GK"],["Tucker T.","Tucker","MF"],["Dave K.","Dave","FW"]].filter(([n])=>act(n));
+  L.roddy=four.length?[`${andList(four.map(x=>x[1]))} ${vsO} tonight 😍 What a group.`,`${T} can't come fast enough. ${andList(four.map(x=>x[1]))}. Chef's kiss.`]:[];
+  L.liana=four.length?[`Tonight's spine ${vsO}: ${four.map(x=>x[1]+" "+x[2]).join(", ")}. Ideal.`,act("Matt C.")&&act("Tucker T.")?`${O} won't know what hit them when Matt and Tucker link up. ${T}.`:""]:[];
+  if(BCMT.every(act)){L.loyal.push(`BCMT line tonight ${vsO}! Becca, Connor, Matt, Tucker 💚`);L.becca.push(`Becca leading the BCMT line out tonight!! ✨`);L.roddy.push(`Matt and Tucker in the BCMT line ${vsO} tonight 😍`);L.tactics.push(`Get the BCMT line out early against ${O} and let them set the tone.`)}
+  if(field)L.pub.push(`${field} at ${T}. See you there, then see you at the bar 🍺`);
+  return L;
+}
 function fanZone(s){
   const fresh=!ourMatches(s).some(m=>!m.bye&&m.hs!=null),F=fanFacts(fresh&&past[0]?past[0]:s);
   if(fresh){const nx=ourMatches(s).find(m=>!m.bye&&m.hs==null&&m.date>=TODAY);F.nx=nx;F.nxOpp=nx&&(nx.stage?(nx.label||nx.stage):view(nx).opp);F.next=`${s.name} ${s.year}`}
-  const L=fanLines(F),day=Math.round(Date.UTC(...TODAY.split("-").map((x,i)=>i===1?x-1:+x))/864e5);   // a fresh set of comments every day
+  const gd=ourMatches(s).find(m=>!m.bye&&m.hs==null&&m.date===TODAY);   // game day: talk about tonight's game
+  const L=gd?gamedayLines(gd,s):fanLines(F),day=Math.round(Date.UTC(...TODAY.split("-").map((x,i)=>i===1?x-1:+x))/864e5);   // a fresh set of comments every day
   let seed=day*7919+13;const R=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
+  {const ng=ourMatches(s).find(m=>!m.bye&&m.hs==null&&m.date>=TODAY),A=attInfo(ng);
+    if(A&&(Date.parse(ng.date)-Date.parse(TODAY))/864e5<=6){attFanLines(L,A,ng);if(ng.date===TODAY)attFanLines(L,A,ng)}}   // on game day the list is the big talking point
   const order=FANS.slice().sort(()=>R()-.5);   // every fan comments every day; only the order changes
   const ago=["just now","12m","40m","1h","3h","5h","8h","11h","14h"];
   const FOCUS={Jaime:"connor",Andy:"becca",Anthony:"anthony",Joanna:"joanna",Grace:"shaydah",Roddy:"roddy",Liana:"liana"};
@@ -1615,6 +1684,9 @@ async function renderAttWidget(){
   const ans=await attLoad(g.date); if(!ans) return;   // no storage here (e.g. the Claude preview): keep it hidden
   el.innerHTML=attCompact(g,ans,true);
   el.hidden=false;
+  ATT={date:g.date,ans};
+  const fz=document.querySelector(".fanzone");if(fz)fz.outerHTML=fanZone(current);
+  const pe=document.getElementById("npPund");if(pe)pe.innerHTML=pregamePundits(g,current,true);
 }
 /* the private page: beerstreetfc.com/#in-<key> (the key never reaches the server's address logs) */
 const ME_KEY="bsfc-me";
@@ -2248,7 +2320,11 @@ function fredPost(m,v,opp){
 }
 function fredPre(m){
   let seed=[...(m?matchId(m):"fred-"+TODAY.slice(0,7))].reduce((a,c)=>(a*37+c.charCodeAt(0))>>>0,43);const R=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,pk=a=>a[Math.floor(R()*a.length)];
-  const O=m&&!m.stage?esc(view(m).opp):null;
+  const O=m&&!m.stage?esc(view(m).opp):null,A=attInfo(m);
+  if(A&&R()<.65){const n=A.inN;return pk(A.i?[`${A.i} in so far. ${A.short?"Small squad, big hearts. I've coached smaller and won.":"That's a lot of legs. I'll need a bigger whiteboard."}`,
+      A.o?`Missing ${andList(A.outN.slice(0,3))} this week. We'll keep their spot warm, and their pint cold.`:`Not one person out yet. That's the kind of team I like to coach.`,
+      n.length?`${someList(n)}, I see you. Let's go have some fun.`:`Shout out to everyone who's said they're in.`]
+    :[`Nobody's marked themselves in yet. I'll be there either way. I'll play all five positions if I have to.`]);}
   return m?pk([`${O?`${O}? Great people, I'm sure. `:""}We're gonna go out there, give it everything, and then hug it out at the pub. In that order.`,
       `My game plan is simple: pass to the folks in our shirts, and smile while you do it.`,`I told the team: be curious, not nervous. Then I told them to stretch. Mostly the stretching.`,
       `I don't care about the result. Okay, I care a little. Okay, a lot. But I care about you all more.`,
@@ -2265,7 +2341,7 @@ function pregamePundits(m,s,paper){
     const opp=m.stage?null:view(m).opp,O=opp?esc(opp):"whoever we get",started=ourMatches(s).some(x=>!x.bye&&x.hs!=null),them=opp&&started?tb.findIndex(r=>r.team===opp)+1:0;
     const g=opp?allGames().filter(x=>sameTeam(oppOfGame(x.m),opp)&&view(x.m).played):[],w=g.filter(x=>view(x.m).r==="W").length,l=g.filter(x=>view(x.m).r==="L").length;
     const h2h=g.length?`We're ${w}–${l} against them all-time.`:`We've never played them before.`, threat=opp?(((DATA.dossiers||{})[Object.keys(DATA.dossiers||{}).find(k=>sameTeam(k,opp))])||{}).threat:0;
-    const star=(DATA.roster||[]).filter(r=>!/Retired|Alternate/.test(r.pos||"")&&!out.has(r.name));const pl=star.length?esc(pk(star).name.split(" ")[0]):"the captain";
+    const A0=attInfo(m),star0=(DATA.roster||[]).filter(r=>!/Retired|Alternate/.test(r.pos||"")&&!out.has(r.name)&&!(A0&&A0.st(r.name)==="out")),star=A0&&star0.some(r=>A0.st(r.name)==="in")?star0.filter(r=>A0.st(r.name)==="in"):star0;const pl=star.length?esc(pk(star).name.split(" ")[0]):"the captain";
     lines=[`${m.stage?esc(m.label||m.stage)+". ":""}${h2h} ${them&&us&&started?`They're ${ord(them)}, we're ${ord(us)}. `:""}${them&&them<us?"Slight edge to them on paper.":them&&them>us?"We should be favourites, if we play our game.":"Too close to call."}`,
       `${threat>=4?`${O} are a proper threat. `:""}${pk([`I'm worried about our shape. And our legs. And the weather, even though it's indoors.`,`${l>w?`History says this goes badly.`:`We always make these games harder than they need to be.`} Expect pain.`,`If ${pl} has an off night we're in trouble. Big trouble.`])}`,
       pk([`${pl} is going to have a huge night, I can feel it! Beer Street to win 🙌`,`Big game, big vibes. We're going to be brilliant against ${O}!`,`I've got a really good feeling about this one. ${pl} to score first!`])];
@@ -2275,6 +2351,12 @@ function pregamePundits(m,s,paper){
       `Everyone's talking about the final. Nobody's talking about the defending. A long ${nm} awaits.`,
       `${nm} is OUR season. Same squad, more belief, and a score to settle with Cappello 🙌`];
   }
+  const A=m?attInfo(m):null;
+  if(A&&lines&&!A.i&&!A.o){lines[0]+=` Nobody's replied on the In/Out list yet, so it's hard to judge.`;lines[1]+=` And nobody's even said they're coming. Who's in goal, by the way?`;lines[2]+=` Get your names in, everyone! 🙌`}
+  else if(A&&lines){const outs=andList(A.outN.slice(0,3));
+    lines[0]+=` ${A.i} in, ${A.o} out, ${A.q} yet to reply.${A.short?" Thin on numbers.":""}`;
+    lines[1]+=` ${A.o?`And we're without ${outs}. That hurts.`:A.short?`Only ${A.i} in${A.i<5?", which isn't even a full team":""}. Legs will go in the second half.`:A.q?`${A.q} people still haven't replied. Not a great sign.`:""}${A.keeper?"":" Who's in goal, by the way?"}`;
+    lines[2]+=` ${A.i?`${someList(A.inN)} are in. That's a winning team right there 🙌`:`Get your names in, everyone!`}`;}
   const sb=(DATA.roster||[]).filter(r=>BCMT.includes(r.name)&&!/Retired|Alternate/.test(r.pos||"")).length===4&&!BCMT.some(n=>out.has(n));
   if(sb&&lines&&R()<.7){const S=(bcmtLine(null,s)||bcmtLine(null,past[0])||{}).season;
     const BL=[S?`Watch the BCMT line. Becca, Connor, Matt and Tucker have ${S.g} goals and ${S.a} assists between them${s===current&&ourMatches(s).some(x=>!x.bye&&x.hs!=null)?" this season":" last season"}.`:`Everything runs through the BCMT line: Becca, Connor, Matt, Tucker.`,
