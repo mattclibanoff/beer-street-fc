@@ -1288,12 +1288,14 @@ function statLine(p){
   return bits.length?bits.join(", ").replace(/, ([^,]*)$/," and $1")+".":"";
 }
 const _byTime=(a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"");
+const motmWithheld=g=>{const v=view(g);return v.played&&v.a-v.f>5};
 function motmPicks(s){                 // {date: {name, auto, line}} for one season, in order
   const picks={}, seq=[];
   ourMatches(s).filter(m=>!m.bye&&m.hs!=null).sort(_byTime).forEach(g=>{
     const manual=(DATA.motmLog||[]).find(x=>x.date===g.date);
     if(manual){picks[g.date]={name:manual.name,auto:false,line:manual.blurb||""};seq.push(manual.name);return;}
     const gs=(s.gameStats||{})[g.date]; if(!gs||!gs.length) return;
+    if(motmWithheld(g)) return;        // club rule: no award when we lose by more than 5
     const recent=seq.slice(-3), count=(arr,n)=>arr.filter(x=>x===n).length;
     const ranked=gs.filter(p=>motmScore(p)>0)
       .map(p=>({p,sc:motmScore(p)-3*count(recent,p.name)-1*count(seq,p.name)}))   // variety: dock recent & repeat winners
@@ -1305,6 +1307,9 @@ function motmPicks(s){                 // {date: {name, auto, line}} for one sea
 function latestMotm(){                  // newest pick across current season, else the manual card
   const s=current, picks=motmPicks(s), dates=Object.keys(picks).sort(), d=dates[dates.length-1];
   const m=DATA.motm;
+  const last=ourMatches(s).filter(x=>!x.bye&&x.hs!=null).sort(_byTime).pop();
+  if(last&&!picks[last.date]&&motmWithheld(last)&&!(m&&m.date&&m.date>last.date)){const v=view(last);
+    return {none:true,date:last.date,opponent:last.home===US?last.away:last.home,score:`${v.r} ${v.f}–${v.a}`}}
   if(d&&!(m&&m.date&&m.date>d)){
     const g=ourMatches(s).find(x=>x.date===d&&!x.bye&&x.hs!=null), v=g&&view(g);
     return {name:picks[d].name,date:d,opponent:g?(g.home===US?g.away:g.home):"",score:v?`${v.r} ${v.f}–${v.a}`:"",blurb:picks[d].line};
@@ -1316,6 +1321,9 @@ function motmCard(){
   const wo=m&&m.name&&(DATA.womanOfMatch||[]).includes(m.name);
   const stale=m&&m.date&&(Date.UTC(...TODAY.split("-").map((x,i)=>i===1?x-1:+x))-Date.UTC(...m.date.split("-").map((x,i)=>i===1?x-1:+x)))/864e5>10;
   const head=`<div class="k"><svg><use href="#star"/></svg>${stale?"Last":"This Week's"} ${wo?"(Wo)man":"Man"} of the Match</div>`;
+  if(m&&m.none) return `<div class="motm tbd">${head}<div class="row"><div class="shirt">✕</div>
+    <div><div class="name">Not awarded</div><div class="meta">vs ${esc(m.opponent)} · ${fmtDate(m.date,{month:"short",day:"numeric"})} · ${esc(m.score)}</div></div></div>
+    <p class="blurb">No Man of the Match when we lose by more than five. Back at it next week.</p></div>`;
   if(!m||!m.name) return `<div class="motm tbd">${head}<div class="row"><div class="shirt">?</div>
     <div><div class="name">To be named</div><div class="meta">Check back after Thursday's game</div></div></div></div>`;
   const p=(DATA.roster||[]).find(r=>r.name===m.name)||{};
