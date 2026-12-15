@@ -36,12 +36,12 @@ async function get(url) {
 }
 
 // The standings page has one table per division, each after an <h4>Division X</h4>.
+// Returns every division: [{division, rows}], the Kicks' own division first.
 function parseStandings(html) {
   html = html.replace(/\s+/g, " ");
-  const blocks = html.split(/<h4>\s*/i).slice(1);
-  for (const b of blocks) {
+  const out = [];
+  for (const b of html.split(/<h4>\s*/i).slice(1)) {
     const division = decode(b.slice(0, b.indexOf("<")));
-    if (!b.includes(TEAM)) continue;
     const end = b.indexOf("</table>");
     const body = b.slice(b.indexOf("</thead>"), end < 0 ? undefined : end);   // the rows sit after an empty <tbody>
     const rows = [];
@@ -52,9 +52,10 @@ function parseStandings(html) {
       const [gp, w, l, t, ps, psa, , pf] = nums;
       rows.push({ team: decode(a[1]), gp, w, l, t, ps, psa, pts: Math.round(pf) });
     }
-    if (rows.length) return { division, rows };
+    if (rows.length) out.push({ division, rows });
   }
-  return null;
+  out.sort((x, y) => (y.rows.some((r) => r.team === TEAM) ? 1 : 0) - (x.rows.some((r) => r.team === TEAM) ? 1 : 0));
+  return out.length ? out : null;
 }
 
 // The schedule feed is HTML: one <li id="game-…"> per game, grouped under week headers that carry the year.
@@ -94,15 +95,15 @@ function parseSchedule(html) {
 
 export async function onRequestGet(context) {
   const cache = caches.default;
-  const key = new Request(new URL("/api/kicks-live?v=1", context.request.url).toString());
+  const key = new Request(new URL("/api/kicks-live?v=2", context.request.url).toString());
   const hit = await cache.match(key);
   if (hit) return hit;
   let body;
   try {
     const [sHtml, gHtml] = await Promise.all([get(STANDINGS), get(SCHEDULE)]);
-    const st = parseStandings(sHtml), matches = parseSchedule(gHtml);
-    if (!st || !matches.length) throw new Error("could not read the league pages");
-    body = { ok: true, division: st.division, standings: st.rows, matches, fetched: new Date().toISOString() };
+    const divs = parseStandings(sHtml), matches = parseSchedule(gHtml);
+    if (!divs || !matches.length) throw new Error("could not read the league pages");
+    body = { ok: true, division: divs[0].division, standings: divs[0].rows, divisions: divs, matches, fetched: new Date().toISOString() };
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, error: String(e.message || e) }), {
       headers: { "content-type": "application/json", "cache-control": "no-store" },
