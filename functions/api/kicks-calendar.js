@@ -9,6 +9,14 @@ export async function onRequestGet({ request, env }) {
   const line = page.split("\n").find(l => l.startsWith("const DATA = {"));
   if (!line) return new Response("Calendar unavailable", { status: 503 });
   const K = (JSON.parse(line.slice("const DATA = ".length, line.lastIndexOf(";"))).kicks) || {};
+  // prefer the live fixtures straight from the league site, keeping the stored playoff placeholder until real playoff games appear
+  try {
+    const live = await fetch(new URL("/api/kicks-live", request.url)).then(r => r.json());
+    if (live.ok && live.matches && live.matches.length) {
+      const po = (K.matches || []).filter(m => m.stage && m.home === "TBD");
+      K.matches = live.matches.concat(live.matches.some(m => m.stage) ? [] : po);
+    }
+  } catch (e) {}
   const name = K.name || "New York Kicks", now = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
   const ev = (K.matches || []).map(m => {
     const home = m.home === name, opp = home ? m.away : m.home, t = tmin(m.time);
