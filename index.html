@@ -1655,6 +1655,25 @@ function renderKicks(){
     <div class="kx-foot">Sundays at ${esc(K.venue||"")} · <a href="${esc(K.schedule)}" target="_blank" rel="noopener">League page ↗</a></div></div>`;
   if(openPane&&openPane.kx){const b=el.querySelector(`[data-kx="${openPane.kx}"]`);if(b){b.setAttribute("aria-expanded","true");el.querySelector(`[data-kxp="${openPane.kx}"]`).hidden=false}}
 }
+/* Beer Street's own league refreshes itself the same way (via /api/league-live): the latest scores and both division tables.
+   A score is only ever filled in or corrected from the league, never removed, so a result entered by hand stays until the league posts one;
+   the tables are only replaced when the league's has at least as many games in it as the site's. */
+async function leagueLive(){
+  const s=current;if(!s||s.final)return;const pid=((s.source||"").match(/leagues\/(\d+)/)||[])[1];if(!pid)return;
+  try{const j=await (await fetch("/api/league-live?program="+pid,{cache:"no-store"})).json();if(!j.ok||!j.divisions)return;
+    const N=t=>String(t||"").replace(/[’‘]/g,"'").toLowerCase();let changed=false;
+    const lists=[s.leagueMatches||[],s.matches||[],...Object.values(s.otherDivisionMatches||{})];
+    const known={};lists.flat().forEach(m=>{if(m.home)known[N(m.home)]=m.home;if(m.away)known[N(m.away)]=m.away});
+    (s.standings||[]).concat(...Object.values(s.otherDivisions||{})).forEach(r=>known[N(r.team)]=r.team);
+    const nm=t=>known[N(t)]||t,gp=rs=>(rs||[]).reduce((a,r)=>a+(r.gp||0),0);
+    for(const g of j.games||[]){if(g.hs==null)continue;
+      for(const L of lists)for(const m of L)if(m.date===g.date&&N(m.home)===N(g.home)&&N(m.away)===N(g.away)&&(m.hs!==g.hs||m.as!==g.as)){m.hs=g.hs;m.as=g.as;changed=true}}
+    for(const d of j.divisions){const rows=d.rows.map(r=>({...r,team:nm(r.team)}));
+      if(rows.some(r=>r.team===US)){if(gp(rows)>=gp(s.standings)&&JSON.stringify(rows)!==JSON.stringify(s.standings)){s.standings=rows;changed=true}}
+      else if(s.otherDivisions&&d.division in s.otherDivisions){if(gp(rows)>=gp(s.otherDivisions[d.division])&&JSON.stringify(rows)!==JSON.stringify(s.otherDivisions[d.division])){s.otherDivisions[d.division]=rows;changed=true}}}
+    if(changed){renderCurrentStandings()}
+  }catch(e){}
+}
 /* the Kicks table and fixtures refresh themselves from the league site (via /api/kicks-live) every time the page loads */
 async function kicksLive(){
   try{const r=await fetch("/api/kicks-live",{cache:"no-store"});const j=await r.json();if(!j.ok||!j.standings||!j.standings.length)return;
@@ -3411,7 +3430,7 @@ document.querySelectorAll("img.logo, img.fm-logo").forEach(im=>{
 document.getElementById("livePill").hidden=isComplete(current);
 const curRow=standings(current), curPos=curRow.findIndex(r=>r.team===US)+1;
 document.getElementById("heroMeta").innerHTML=`<small>${esc(DATA.league)}</small>${label(current)} · ${ord(curPos)} place`;
-renderCurrentStandings();renderCurrentStats();renderPastStandings();renderPastStats();renderRecords();renderAttWidget();tipJarMount();renderKicks();kicksLive();
+renderCurrentStandings();renderCurrentStats();renderPastStandings();renderPastStats();renderRecords();renderAttWidget();tipJarMount();renderKicks();kicksLive();leagueLive();
 show(location.hash.slice(1));
 renderLanding();
 applyMood();   // after the landing decides whether it shows, so the 30 seconds start once you are on the site
