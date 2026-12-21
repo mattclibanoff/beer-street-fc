@@ -1387,7 +1387,7 @@ function renderCurrentStandings(){
 
 /* ---------- Fan Zone: comments that write themselves each week from results, the table and stats ---------- */
 const FANS=[{n:"Joanna",c:"#b5473a",mood:"loyal"},{n:"Devon",c:"#3b6ea5",mood:"stats"},{n:"Roddy",c:"#6b6b2f",mood:"grump"},{n:"Liana",c:"#7a4fbf",mood:"tactics"},
-  {n:"Peter",c:"#2f7a5a",mood:"pub"},{n:"Andy",c:"#8a5a2b",mood:"short"},{n:"Grace",c:"#c0517a",mood:"kind"},
+  {n:"Peter",c:"#2f7a5a",mood:"pub"},{n:"Grace",c:"#c0517a",mood:"kind"},
   {n:"Jaime",c:"#d1772a",mood:"hype"},{n:"Anthony",c:"#4a5a7a",mood:"superstition"}];
 /* the BCMT line: Becca, Connor, Matt and Tucker. The commentary only calls it that when all four played (and nobody has opted out) */
 const BCMT=["Becca T.","Connor B.","Matt C.","Tucker T."];
@@ -1450,7 +1450,7 @@ function fanLines(F){
     tactics:[L?`We were too narrow against ${O}. Width! WIDTH! I've said it every week.`:W?`The press against ${O} was elite. Someone show me the heat maps.`:`Too cautious. You have to commit numbers forward.`,
       F.nx?`Against ${esc(F.nxOpp)} I'd go with a high line and pray. Mostly pray.`:`Next season I want to see a back three. Hear me out.`,
       F.scorer?`${esc(F.scorer.n)}'s movement for those ${F.scorer.g} goal${F.scorer.g>1?"s":""} was textbook. Pure off-the-shoulder stuff.`:`Midfield needs one more body. Or one more pint. Same thing.`],
-    pub:[W?`${sc}! First round's on me at Beer Street. Second round's on Andy.`:L?`Tough one. Pub's open though, so it's not all bad.`:`Draw means half a celebration pint. House rules.`,
+    pub:[W?`${sc}! First round's on me at Beer Street. Second round's on Peter.`:L?`Tough one. Pub's open though, so it's not all bad.`:`Draw means half a celebration pint. House rules.`,
       `Win or lose, the post-match pint hits different on Vanderbilt Ave.`,off?`Off-season training plan: Thursday nights at the bar, same as always.`:`Who's coming to the pub after the ${esc(F.nxOpp||"next")} game?`],
     short:[W?"Get in!!! 🙌":L?"Proud anyway. ❤️":"Great effort.",`${ord(F.pos)}! Brilliant.`,W?"Scenes 🍺":L?"Love this team.":"Lovely stuff.","Up the Street! 💚","👏👏👏","Best team in Brooklyn."],
     // Jaime is Connor B.'s biggest (and most honest) fan: a little critical, always fond
@@ -1464,7 +1464,7 @@ function fanLines(F){
         `Connor's positioning is 80% genius, 20% mystery. Still my favourite.`,`Somebody tell Connor the halfway line isn't a force field. Go forward, mate!`,
         off?`Hope Connor's working on his left foot this off-season. I'll be watching. Lovingly.`:`Against ${esc(F.nxOpp||"next week's lot")} I need Connor at 100%. Currently he's at about 85%. We can get there.`);
       return L2})(),
-    // Andy only has eyes for Becca T., and nothing but good things to say
+    // the Becca T. pool (used on game day and by the BCMT chatter)
     becca:(()=>{const p=F.pl("Becca T.");if(p===false)return null;const L2=[];
       if(p){if(p.goals)L2.push(p.goals>1?`Becca. ${p.goals} goals. Unreal. 🙌`:"Becca. Goal. Class. 🙌");if((p.assists||0)>0)L2.push(`${p.assists} assist${p.assists>1?"s":""}. Becca. Genius.`);
         if((p.takeaways||0)>=1)L2.push(`Becca won it back ${p.takeaways} time${p.takeaways>1?"s":""}. Engine. ❤️`);if((p.plusMinus||0)>=0)L2.push(`Becca +${p.plusMinus||0}. Obviously.`);}
@@ -1619,7 +1619,7 @@ function fanZone(s){
     if(A&&(Date.parse(ng.date)-Date.parse(TODAY))/864e5<=6){attFanLines(L,A,ng);if(ng.date===TODAY)attFanLines(L,A,ng)}}   // on game day the list is the big talking point
   const order=FANS.slice().sort(()=>R()-.5);   // every fan comments every day; only the order changes
   const ago=["just now","12m","40m","1h","3h","5h","8h","11h","14h"];
-  const FOCUS={Jaime:"connor",Andy:"becca",Anthony:"anthony",Joanna:"joanna",Grace:"shaydah",Roddy:"roddy",Liana:"liana"};
+  const FOCUS={Jaime:"connor",Anthony:"anthony",Joanna:"joanna",Grace:"shaydah",Roddy:"roddy",Liana:"liana"};
   const posts=order.map((f,i)=>{const fp=FOCUS[f.n]&&L[FOCUS[f.n]];const pool=(fp&&fp.length&&R()<(f.n==="Roddy"||f.n==="Liana"?.85:.75)?fp:L[f.mood]).filter(Boolean);return {f,t:pool[Math.floor(R()*pool.length)],likes:Math.floor(R()*24)+(i===0?6:0),ago:ago[Math.min(ago.length-1,i+Math.floor(R()*2))]}});
   // one fan replies to another
   const rp=FANS.find(f=>f!==posts[0].f&&f!==posts[1].f&&!order.includes(f))||FANS.find(f=>f!==posts[0].f);
